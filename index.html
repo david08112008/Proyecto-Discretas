@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="description" content="Equipo 3 · Matemáticas Discretas II. Visualizador de grafos, reservas aéreas y cifrado AES-256-GCM sin servidor.">
+<title>AeroGraph — Reservas de vuelos | Equipo 3</title>
+<style>
+
+:root {
+  --bg: #ffffff;
+  --panel: #ffffff;
+  --panel2: #f8fafc;
+  --line: #e5e9ef;
+  --text: #182230;
+  --muted: #667085;
+  --dim: #8492a6;
+  --aqua: #2563eb;
+  --blue: #2b6de9;
+  --gold: #b7791f;
+  --red: #c8374d;
+  --green: #16835d;
+  --shadow: 0 4px 20px rgba(16, 24, 40, 0.045);
+  --radius: 16px;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  color-scheme: light;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: #fff; color: var(--text); font-size: 14px; line-height: 1.55; min-height: 100vh; }
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+button:disabled { opacity: .52; cursor: not-allowed; }
+input, select { min-width: 0; }
+a { color: var(--aqua); }
+[hidden] { display: none !important; }
+::selection { background: #dbeafe; color: #1d4ed8; }
+:focus-visible { outline: 2px solid var(--aqua); outline-offset: 3px; }
+.icon { width: 17px; height: 17px; display: inline-block; vertical-align: middle; flex: none; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.icon.sm { width: 15px; height: 15px; }
+.icon.lg { width: 22px; height: 22px; }
+.icon.xl { width: 28px; height: 28px; }
+.mobile-swipe { display: none; }
+.icon-sprite { position: absolute; overflow: hidden; width: 0; height: 0; }
+.skip-link { position: absolute; z-index: 100; left: 14px; top: -55px; padding: 9px 14px; background: var(--aqua); color: #fff; border-radius: 8px; }
+.skip-link:focus { top: 10px; }
+
+/* Navegación: superficies blancas, separadores finos e iconos lineales. */
+.topbar { height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 clamp(20px, 3vw, 45px); border-bottom: 1px solid var(--line); background: #fff; position: sticky; top: 0; z-index: 20; }
+.brand { display: flex; align-items: center; gap: 12px; font-weight: 750; font-size: 22px; letter-spacing: -1px; white-space: nowrap; }
+.brand-mark { width: 42px; height: 42px; display: grid; place-items: center; background: #2563eb; color: #fff; border-radius: 12px; }
+.brand-mark .icon { width: 21px; height: 21px; }
+.brand-name strong { color: #2563eb; font-weight: 750; }
+.brand small { display: block; margin-top: -4px; font-size: 9px; font-weight: 700; color: #98a2b3; letter-spacing: 1.25px; }
+.top-right { display: flex; gap: 10px; flex-wrap: wrap; justify-content: flex-end; }
+.status { display: inline-flex; gap: 8px; align-items: center; white-space: nowrap; padding: 7px 11px; border: 1px solid #e5e9ef; border-radius: 100px; font-weight: 600; font-size: 11px; color: #475467; background: #fff; }
+.status .dot { width: 7px; height: 7px; border-radius: 100%; background: #22a06b; box-shadow: 0 0 0 3px #ebf9f2; }
+.status.warn { background: #fffaf0; color: #97601c; border-color: #ffe7bb; }
+.status.warn .dot { background: #d79932; box-shadow: 0 0 0 3px #fff0cf; }
+.shell { display: grid; grid-template-columns: 236px minmax(0, 1fr); max-width: 1700px; min-height: calc(100vh - 76px); margin: auto; }
+.sidebar { position: sticky; top: 76px; align-self: start; height: calc(100vh - 76px); padding: 31px 15px 24px; display: flex; flex-direction: column; gap: 14px; border-right: 1px solid var(--line); background: #fff; min-width: 0; }
+.eyebrow { font-size: 10px; text-transform: uppercase; letter-spacing: 1.3px; color: #98a2b3; font-weight: 750; padding: 0 14px; }
+.nav { display: grid; gap: 5px; }
+.nav-item { display: flex; align-items: center; width: 100%; min-height: 44px; padding: 11px 13px; text-align: left; gap: 12px; border-radius: 10px; border: 1px solid transparent; color: #5d697c; font-size: 13px; font-weight: 600; background: transparent; transition: background .18s ease, color .18s ease; }
+.nav-item:hover { background: #f7f9fc; color: #1d2939; }
+.nav-item.active { color: #1d4ed8; background: #eef4ff; border-color: #e1ebff; }
+.nav-ico { display: inline-flex; width: 21px; color: inherit; }
+.side-bottom { margin-top: auto; padding: 17px; border: 1px solid #e8edf3; background: #fafbfc; border-radius: 12px; }
+.side-bottom .tiny-icon { color: #2563eb; display: inline-flex; }
+.side-bottom strong { display: block; margin: 8px 0 6px; color: #344054; font-size: 12px; }
+.side-bottom p { margin: 0; color: #7a8697; font-size: 11px; line-height: 1.6; }
+.side-footer { font-size: 10px; line-height: 1.7; color: #98a2b3; padding: 0 12px; }
+
+.main { padding: 36px clamp(21px, 3vw, 46px) 80px; min-width: 0; background: #fff; }
+.screen { animation: fade-in .2s ease; }
+@keyframes fade-in { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+.hero { display: flex; align-items: center; justify-content: space-between; gap: 22px; margin: 0 0 27px; }
+.hero h1 { margin: 9px 0 11px; color: #111827; font-size: clamp(29px, 2.8vw, 41px); font-weight: 770; line-height: 1.14; letter-spacing: -1.75px; }
+.hero h1 em { font-style: normal; color: #2563eb; }
+.hero p { margin: 0; color: #667085; max-width: 630px; line-height: 1.7; font-size: 13px; }
+.hero-tag { display: inline-flex; align-items: center; gap: 7px; padding: 0; font-size: 10px; letter-spacing: 1.15px; font-weight: 780; text-transform: uppercase; color: #607086; background: transparent; border: none; }
+.hero-tag .icon { color: #2563eb; }
+.hero-art { display: none; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; margin-bottom: 18px; }
+.stat { min-width: 0; min-height: 92px; display: flex; align-items: center; gap: 15px; padding: 19px 20px; background: #fff; border: 1px solid var(--line); border-radius: 14px; }
+.stat-icon { width: 43px; height: 43px; border-radius: 11px; display: grid; place-items: center; background: #eff5ff; color: #2563eb; }
+.stat-icon .icon { width: 21px; height: 21px; }
+.stat:nth-child(2) .stat-icon { background: #f1f5f9; color: #475569; }
+.stat:nth-child(3) .stat-icon { background: #f0fdf4; color: #16835d; }
+.stat b { display: block; font-size: 24px; font-weight: 750; line-height: 1.18; letter-spacing: -.7px; }
+.stat span:last-child { color: #667085; font-size: 11px; }
+
+.panel { min-width: 0; background: #fff; border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.panel-head { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 19px 22px 17px; border-bottom: 1px solid #edf0f3; }
+.panel-head h2,.panel-head h3 { margin: 3px 0 0; color: #1d2939; font-size: 16px; font-weight: 730; letter-spacing: -.35px; }
+.panel-head p { margin: 5px 0 0; font-size: 11px; line-height: 1.6; color: #7b8795; }
+.section-label { color: #2563eb; font-size: 10px; font-weight: 740; text-transform: uppercase; letter-spacing: 1.03px; }
+.hint { font-size: 11px; color: #8290a0; }
+.pill { display: inline-block; padding: 5px 9px; white-space: nowrap; border-radius: 7px; background: #f2f4f7; color: #475467; font-size: 10px; font-weight: 650; letter-spacing: .05px; }
+.pill.green { background: #ecfdf3; color: #057647; }
+.pill.amber { background: #fff8e8; color: #a36c1e; }
+.pill.red { background: #fef3f2; color: #c33e4f; }
+
+/* Búsqueda: campos amplios, sin efectos luminosos. */
+.search-box { padding: 21px; margin-bottom: 19px; }
+.form-row { display: grid; grid-template-columns: minmax(150px,1fr) 40px minmax(150px,1fr) minmax(254px,1.1fr) auto; gap: 12px; align-items: end; }
+.field { display: flex; flex-direction: column; gap: 7px; min-width: 0; }
+.field label { color: #475467; font-size: 11px; font-weight: 680; letter-spacing: .05px; }
+.field select,.field input { appearance: none; width: 100%; min-height: 45px; padding: 0 13px; border: 1px solid #d7dde6; background: #fff; border-radius: 9px; color: #1d2939; outline: none; transition: border-color .18s ease, box-shadow .18s ease; }
+.field select { background-image: url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="12" height="8"%3E%3Cpath d="m1 1 5 5 5-5" fill="none" stroke="%23667485" stroke-width="1.7"/%3E%3C/svg%3E'); background-repeat: no-repeat; background-position: right 13px center; padding-right: 32px; }
+.field select:hover,.field input:hover { border-color: #b7c2d0; }
+.field select:focus,.field input:focus { border-color: #2563eb; box-shadow: 0 0 0 3px #dbeafe; }
+.field input::placeholder { color: #a0aaba; }
+.swap { height: 45px; display: grid; place-items: center; color: #475467; border: 1px solid #d7dde6; background: #fff; border-radius: 9px; }
+.swap:hover { background: #f6f8fb; color: #1d4ed8; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 42px; padding: 10px 16px; border: 1px solid transparent; border-radius: 9px; font-size: 12px; font-weight: 690; transition: background .15s ease, border-color .15s ease; }
+.btn:hover:not(:disabled) { filter: brightness(.97); }
+.btn-primary { background: #2563eb; color: #fff; border-color: #2563eb; box-shadow: none; }
+.btn-primary:hover { background: #1d4ed8; border-color: #1d4ed8; }
+.btn-secondary { background: #fff; color: #344054; border-color: #d5dde8; }
+.btn-secondary:hover { background: #f9fafb; }
+.btn-danger { background: #fff; color: #b42318; border-color: #f3c3c0; }
+.btn-danger:hover { background: #fff5f4; }
+.btn-ghost { background: #fff; color: #475467; border-color: #e2e7ee; }
+.btn-small { padding: 7px 12px; min-height: 34px; font-size: 11px; border-radius: 7px; }
+.btn-wide { width: 100%; }
+.criteria { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 5px; }
+.criterion { min-height: 45px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; padding: 7px 8px; font-size: 10px; font-weight: 680; color: #697586; border: 1px solid #e1e6ed; background: #fff; border-radius: 8px; }
+.criterion:hover { background: #f8fafc; color: #1d2939; }
+.criterion.active { background: #eef4ff; border-color: #aecbff; color: #1d4ed8; }
+
+/* Viaje sencillo o redondo: selector discreto y resumen por tramo. */
+.trip-type { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:15px; }
+.trip-option { display:inline-flex; align-items:center; gap:8px; padding:9px 15px; min-height:39px; color:#667085; background:#fff; border:1px solid #e2e7ee; border-radius:9px; font-size:12px; font-weight:680; }
+.trip-option:hover { background:#f8fafc; }
+.trip-option.active { color:#1d4ed8; background:#eef4ff; border-color:#b5cfff; }
+.trip-note { color:#8492a6; font-size:11px; margin:0 0 16px; }
+.trip-leg { padding-bottom:7px; }
+.trip-leg + .trip-leg { border-top:1px solid #edf0f3; padding-top:17px; margin-top:13px; }
+.trip-leg .stops { margin-bottom:9px; }
+.leg-totals { color:#64748b; font-size:11px; padding:7px 11px; background:#f8fafc; border-radius:8px; }
+.leg-totals b { color:#344054; }
+.trip-total-label { text-align:center; font-size:11px; color:#64748b; margin:15px 0 0; }
+.alternative-group-title { display:flex; align-items:center; justify-content:space-between; color:#344054; margin:8px 3px 0; padding:8px 3px 7px; border-bottom:1px solid #e7ebf0; font-size:12px; font-weight:750; }
+.trace-leg-controls { display:inline-flex; gap:4px; align-items:center; }
+.trace-leg-btn { border:1px solid #e3e9f2; border-radius:6px; background:#fff; color:#667085; padding:5px 8px; font-size:10px; font-weight:700; }
+.trace-leg-btn.active { background:#eef4ff; color:#1d4ed8; border-color:#b5cfff; }
+.legend-dot.return { background:#0f9872; }
+/* Lienzo de grafos y resultados. */
+.explorer-grid { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(310px,.88fr); gap: 19px; align-items: stretch; }
+.graph-panel { overflow: hidden; }
+.graph-frame { position: relative; min-height: 360px; padding: 6px 9px 0; background-color: #fbfcfe; background-image: radial-gradient(#e6ebf2 .75px, transparent .75px); background-size: 20px 20px; }
+.graph-frame::before { content: none; }
+.graph-frame svg { display: block; width: 100%; height: auto; position: relative; }
+.graph-frame g[data-edge] { cursor: pointer; }
+.graph-frame g[data-edge]:hover path:not([stroke="transparent"]) { stroke-opacity: 1; stroke-width: 2.6; }
+.graph-legend { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding: 12px 21px; border-top: 1px solid #ebeff3; font-size: 11px; color: #667085; }
+.legend-left { display: flex; align-items: center; gap: 16px; }
+.legend-chip { display: inline-flex; align-items: center; gap: 7px; }
+.legend-dot { width: 13px; height: 3px; border-radius: 2px; background: #b9c6d7; }
+.legend-dot.active { background: #2563eb; }
+.graph-controls { display: flex; gap: 5px; }
+.chip-switch { padding: 5px 11px; font-size: 10px; border: 1px solid #e2e7ee; color: #667085; background: #fff; border-radius: 7px; }
+.chip-switch.active { color: #1d4ed8; background: #eff6ff; border-color: #bfdbfe; }
+.route-result { padding: 22px; }
+.empty-state { display: grid; place-items: center; gap: 15px; min-height: 290px; padding: 20px; text-align: center; color: #667085; }
+.empty-symbol { width: 64px; height: 64px; border-radius: 18px; background: #eef4ff; display: grid; place-items: center; color: #2563eb; }
+.empty-symbol .icon { width: 27px; height: 27px; }
+.empty-state strong { display: block; font-size: 15px; color: #344054; }
+.empty-state p { margin: 5px 0 0; font-size: 12px; max-width: 270px; }
+.route-title { margin-bottom: 14px; font-size: 18px; font-weight: 720; letter-spacing: -.5px; }
+.stops { display: flex; flex-direction: column; margin: 12px 0 18px; }
+.stop { display: flex; align-items: center; gap: 12px; min-height: 43px; }
+.stop-dot { position: relative; width: 13px; height: 13px; flex: none; margin: 0 6px; background: #fff; border: 3px solid #2563eb; border-radius: 50%; }
+.stop:not(:last-child) .stop-dot:after { content: ''; position: absolute; left: 3px; top: 12px; width: 2px; height: 27px; background: #bfd5ff; }
+.stop:last-child .stop-dot { background: #2563eb; }
+.stop span { font-size: 12px; font-weight: 660; }
+.stop small { margin-left: auto; font-size: 10px; color: #8b97a7; }
+.route-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; margin: 16px 0; }
+.metric-card { padding: 12px 5px; text-align: center; background: #f8fafc; border: 1px solid #edf0f3; border-radius: 10px; }
+.metric-card b { display: block; font-size: 15px; font-weight: 730; color: #1d2939; }
+.metric-card small { font-size: 10px; color: #667085; }
+.route-notice { padding: 11px 12px; border-radius: 9px; background: #eff6ff; color: #335b9c; font-size: 11px; border: 1px solid #dbeafe; }
+.lower-grid { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(310px,.88fr); align-items: stretch; gap: 19px; margin-top: 19px; }
+.alternatives { padding: 15px 18px 19px; display: grid; gap: 9px; max-height: 510px; overflow: auto; }
+.alternative { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 12px; padding: 13px 14px; border: 1px solid #e6eaf1; background: #fff; border-radius: 10px; }
+.alternative.chosen { border-color: #b5cfff; background: #f5f9ff; }
+.alternative strong { font-size: 12px; color: #344054; }
+.alternative small { display: block; margin-top: 5px; color: #7d8897; font-size: 10px; }
+.alt-right { text-align: right; }
+.alt-right b { display: block; font-size: 12px; }
+.alt-diff { font-size: 10px; }
+.alt-diff.more { color: #b42318; }
+.alt-diff.less { color: #13795b; }
+.alt-diff.equal { color: #64748b; }
+.trace-content { padding: 19px; }
+.trace-step { min-height: 120px; margin: 5px 0 16px; padding: 16px; background: #f8fafc; border: 1px solid #ebeff3; border-radius: 11px; }
+.trace-step strong { display: block; margin-bottom: 7px; font-size: 12px; }
+.trace-step p { margin: 0; color: #667085; font-size: 12px; }
+.trace-buttons { display: flex; align-items: center; gap: 8px; }
+.trace-counter { margin: auto; font-size: 11px; color: #8b97a7; }
+.trace-note { color: #98a2b3; font-size: 11px; margin-top: 13px; }
+
+/* Formularios, seguridad, pruebas y cronograma. */
+.page-grid { display: grid; grid-template-columns: minmax(0,1.05fr) minmax(310px,.95fr); gap: 19px; }
+.panel-body { padding: 22px; }
+.block-intro { margin: 0 0 19px; color: #667085; font-size: 12px; }
+.form-stack { display: grid; gap: 15px; }
+.form-two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.mini-summary { margin-bottom: 19px; padding: 16px; border: 1px solid #d9e7ff; border-radius: 11px; background: #f5f9ff; }
+.mini-summary strong { display: block; color: #344054; font-size: 13px; }
+.mini-summary p { margin: 7px 0 0; color: #667b9d; font-size: 11px; }
+.message { margin-top: 15px; padding: 12px 14px; border: 1px solid #dce7f5; border-radius: 9px; background: #f8fafc; color: #475467; font-size: 12px; }
+.message.error { background: #fff5f4; color: #b42318; border-color: #f5cac6; }
+.message.good { background: #f0fdf4; color: #13795b; border-color: #bce9cf; }
+.data-card { padding: 15px; background: #fff; border: 1px solid #e0e7f0; border-radius: 11px; }
+.data-card h4 { color: #13795b; margin: 0 0 10px; font-size: 13px; }
+.kv { display: grid; grid-template-columns: 120px minmax(0,1fr); gap: 8px; padding: 8px 0; border-bottom: 1px solid #f0f2f5; font-size: 12px; }
+.kv:last-child { border-bottom: none; }
+.kv span:first-child { color: #8591a1; }
+.kv span:last-child { overflow-wrap: anywhere; }
+.ledger { display: grid; gap: 8px; max-height: 400px; overflow: auto; }
+.ledger-item { display: flex; justify-content: space-between; gap: 12px; padding: 14px; border: 1px solid #e7ebf0; border-radius: 10px; background: #fff; }
+.ledger-item strong { display: block; font-size: 12px; }
+.ledger-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+.ledger-actions .btn { min-height:34px; }
+@media(max-width: 520px) { .ledger-item { flex-wrap:wrap; } .ledger-actions { width:100%; justify-content:space-between; } }
+.ledger-item small { color: #8390a0; font-size: 10px; }
+.security-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 19px; }
+.code-view { max-height: 400px; padding: 16px; overflow: auto; border: 1px solid #e7edf5; background: #f8fafc; border-radius: 10px; color: #354052; font: 11px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.inline-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.muted { color: #667085; }
+.subdued { color: #98a2b3; }
+.security-rules { font-size: 12px; line-height: 1.7; color: #667085; }
+.security-rules strong { color: #344054; }
+.test-results { display: grid; gap: 8px; padding: 18px; max-height: 550px; overflow: auto; }
+.test-row { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 12px 14px; font-size: 12px; border: 1px solid #e6ebf0; border-radius: 9px; background: #fff; }
+.test-row strong { color: #16835d; }
+.test-row.fail strong { color: #b42318; }
+.test-summary { margin: 18px 18px 0; padding: 16px; border: 1px solid #c2e9d4; border-radius: 10px; background: #f0fdf4; color: #13795b; font-weight: 700; }
+.test-summary.fail { background: #fff5f4; border-color: #f5c8c5; color: #b42318; }
+.timeline { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.timeline-item { display: flex; align-items: flex-start; gap: 12px; border: 1px solid #e5eaf1; padding: 14px; background: #fff; border-radius: 10px; }
+.task-no { flex: none; display: grid; place-items: center; width: 31px; height: 31px; border-radius: 8px; background: #eff6ff; color: #1d4ed8; font-size: 11px; font-weight: 780; }
+.timeline-item p { margin: 0; color: #667085; font-size: 11px; }
+.timeline-item strong { display: block; color: #64748b; font-size: 10px; margin-bottom: 3px; }
+.notice-banner { margin-bottom: 18px; padding: 13px 16px; background: #fffbf2; border: 1px solid #fbe7bb; border-radius: 10px; color: #97601c; font-size: 12px; line-height: 1.6; }
+.toast-stack { position: fixed; right: 23px; bottom: 23px; z-index: 100; display: grid; gap: 9px; max-width: min(390px,90vw); }
+.toast { background: #fff; color: #344054; border: 1px solid #dce3ec; padding: 13px 17px; border-radius: 10px; box-shadow: 0 10px 35px #1822301a; font-size: 12px; animation: fade-in .2s; }
+.toast.error { background: #fff5f4; border-color: #f5c8c5; color: #b42318; }
+.dialog-backdrop { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; padding: 18px; background: #1d2939a6; backdrop-filter: blur(3px); }
+.dialog { width: min(575px,100%); padding: 29px; border-radius: 16px; background: #fff; border: 1px solid #d9e2ec; box-shadow: 0 24px 80px #10182835; }
+.dialog .success-icon { display: inline-grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: #ecfdf3; color: #13865b; }
+.dialog h2 { margin: 12px 0 5px; font-size: 24px; letter-spacing: -.65px; }
+.dialog p { color: #667085; font-size: 12px; }
+.secret { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin: 14px 0; padding: 12px; background: #f8fafc; border: 1px solid #e3eaf0; border-radius: 10px; }
+.secret code { color: #1d4ed8; font-size: 12px; overflow-wrap: anywhere; }
+.dialog small { display: block; margin-top: 12px; color: #97601c; font-size: 11px; }
+.dialog-footer { display: flex; justify-content: flex-end; gap: 9px; margin-top: 19px; }
+
+@media(max-width: 1320px) {
+  .form-row { grid-template-columns: minmax(0,1fr) 42px minmax(0,1fr); }
+  .form-row > .field:nth-child(4) { grid-column: 1/3; }
+  .form-row .criteria { grid-column: auto; }
+  .form-row > .btn-primary { grid-column: 3; }
+}
+@media(max-width: 1110px) {
+  .shell { display: block; min-height: calc(100vh - 72px); }
+  .topbar { height: 72px; }
+  .sidebar { position: static; display: block; width: 100%; height: auto; padding: 10px 20px; border-right: none; border-bottom: 1px solid var(--line); }
+  .sidebar > .eyebrow,.side-bottom,.side-footer { display: none; }
+  .nav { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 4px; max-width: 100%; }
+  .nav-item { width: auto; min-width: max-content; padding: 10px 13px; }
+  .main { padding: 28px 20px 65px; }
+  .explorer-grid,.lower-grid,.page-grid { grid-template-columns: 1fr; }
+  .graph-frame { max-height: 540px; }
+}
+@media(max-width: 650px) {
+  .topbar { padding: 0 15px; height: 65px; gap: 8px; }
+  .brand { font-size: 19px; gap: 9px; }
+  .brand-mark { width: 36px; height: 36px; border-radius: 9px; }
+  .brand small { letter-spacing: .85px; font-size: 8px; }
+  .top-right .status:nth-child(2) { display: none; }
+  .status { font-size: 10px; padding: 6px 8px; }
+  .sidebar { padding: 8px 12px; }
+  .nav-item { font-size: 11px; min-height: 38px; padding: 9px; gap: 7px; }
+  .nav-ico .icon { width: 16px; height: 16px; }
+  .main { padding: 23px 14px 55px; }
+  .hero { margin-bottom: 23px; }
+  .hero h1 { font-size: 29px; letter-spacing: -1.1px; }
+  .hero p { font-size: 12px; }
+  .hero-tag { font-size: 9px; }
+  .stats { gap: 8px; }
+  .stat { min-height: 80px; padding: 13px 10px; gap: 7px; }
+  .stat-icon { display: none; }
+  .stat b { font-size: 22px; }
+  .stat span:last-child { display: block; line-height: 1.35; font-size: 10px; }
+  .search-box { padding: 14px; }
+  .form-row { grid-template-columns: minmax(0,1fr) 37px minmax(0,1fr); gap: 8px; }
+  .form-row > .field:nth-child(4), .form-row > .btn-primary { grid-column: 1/-1; }
+  .field select { padding-left: 10px; padding-right: 26px; background-position: right 8px center; }
+  .form-row > .field label { font-size: 10px; }
+  .criterion { font-size: 11px; }
+  .graph-frame { overflow-x: auto; }
+  .graph-frame svg { min-width: 580px; }
+  .mobile-swipe { display: block; margin-top: 5px; color: #667085; }
+  .panel-head { padding: 17px 15px; }
+  .panel-body,.route-result { padding: 17px; }
+  .graph-frame { padding: 0; min-height: 240px; }
+  .graph-legend { padding: 12px 14px; }
+  .form-two,.security-grid,.timeline { grid-template-columns: 1fr; }
+  .dialog { padding: 21px; }
+  .kv { grid-template-columns: 100px minmax(0,1fr); }
+  .route-metrics { gap: 5px; }
+  .alt-right b { font-size: 11px; }
+}
+@media(prefers-reduced-motion:reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation: none !important; transition: none !important; } }
+
+</style>
+</head>
+<body>
+<svg class="icon-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false"><symbol id="i-plane" viewBox="0 0 24 24"><path d="M17 21v-8l-5-3V3a2 2 0 0 0-4 0v7l-5 3v8l7-3 7 3Z" transform="translate(2 1) rotate(45 10 12)"/></symbol><symbol id="i-plane-clean" viewBox="0 0 24 24"><path d="M21 3 9 15"/><path d="m21 3-7.5 18-3.6-7.9L2 9.5 21 3Z"/></symbol><symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2"/><circle cx="18" cy="6" r="2"/><path d="M8 18h7a4 4 0 0 0 0-8H9a4 4 0 0 1 0-8"/></symbol><symbol id="i-network" viewBox="0 0 24 24"><rect x="3" y="3" width="6" height="6" rx="1"/><rect x="15" y="3" width="6" height="6" rx="1"/><rect x="9" y="15" width="6" height="6" rx="1"/><path d="M6 9v2h12V9M12 11v4"/></symbol><symbol id="i-plane-outline" viewBox="0 0 24 24"><path d="M17.2 21.2V13l-4-2.4V3.5a1.5 1.5 0 0 0-3 0v7.1l-4 2.4v8.2l5.5-2.7 5.5 2.7Z"/></symbol><symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/><path d="m8 15 2 2 5-5"/></symbol><symbol id="i-lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15" r="1"/></symbol><symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol><symbol id="i-check-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-5"/></symbol><symbol id="i-flask" viewBox="0 0 24 24"><path d="M9 3h6M10 3v7l-5.5 8.2A2 2 0 0 0 6.2 21h11.6a2 2 0 0 0 1.7-2.8L14 10V3"/><path d="M8 16h8"/></symbol><symbol id="i-calendar-days" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h2M14 14h2M8 18h2"/></symbol><symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></symbol><symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 7h14l-4-4m4 4-4 4M17 17H3l4-4m-4 4 4 4"/></symbol><symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m16 16 5 5"/></symbol><symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol><symbol id="i-arrow-left" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol><symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l4 2"/></symbol><symbol id="i-wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M16 14h2M6 6V4h13"/></symbol><symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol><symbol id="i-x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m9 9 6 6m0-6-6 6"/></symbol><symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></symbol><symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="5"/><path d="M12 12 21 3l2 2-3 3 1 2-3 3-2-1"/></symbol><symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5m8-10 5 5-5 5"/></symbol><symbol id="i-clipboard" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="16" rx="2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h6"/></symbol><symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7h.01"/></symbol></svg>
+<a class="skip-link" href="#main">Saltar al contenido</a>
+<header class="topbar">
+  <div class="brand"><span class="brand-mark" aria-hidden="true"><svg class="icon lg" aria-hidden="true"><use href="#i-plane-clean"></use></svg></span><span class="brand-name">Aero<strong>Graph</strong><small>EQUIPO 3 · DISCRETAS II</small></span></div>
+  <div class="top-right"><span id="cryptoStatus" class="status"><i class="dot"></i> Comprobando AES-GCM...</span><span id="storageStatus" class="status"><i class="dot"></i> Almacenamiento local</span></div>
+</header>
+<div class="shell">
+  <aside class="sidebar" aria-label="Navegación principal"><div class="eyebrow">Navegación</div>
+    <nav class="nav" aria-label="Secciones">
+      <button class="nav-item active" data-nav="explorar"><span class="nav-ico"><svg class="icon" aria-hidden="true"><use href="#i-route"></use></svg></span> Explorar rutas</button>
+      <button class="nav-item" data-nav="reservas"><span class="nav-ico"><svg class="icon" aria-hidden="true"><use href="#i-clipboard"></use></svg></span> Mis reservas</button>
+      <button class="nav-item" data-nav="seguridad"><span class="nav-ico"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span> Seguridad AES</button>
+      <button class="nav-item" data-nav="pruebas"><span class="nav-ico"><svg class="icon" aria-hidden="true"><use href="#i-flask"></use></svg></span> Pruebas integrales</button>
+      <button class="nav-item" data-nav="gantt"><span class="nav-ico"><svg class="icon" aria-hidden="true"><use href="#i-calendar-days"></use></svg></span> Gantt · 31 tareas</button>
+    </nav>
+    <div class="side-bottom"><div class="tiny-icon"><svg class="icon lg" aria-hidden="true"><use href="#i-info"></use></svg></div><strong>Un grafo, tres criterios.</strong><p>Explora Dijkstra, BFS y DFS. Protege reservas con cifrado autenticado real, sin servidores ni dependencias.</p></div>
+    <div class="side-footer">Equipo 3 · Matemáticas Discretas II<br>Red y tarifas simuladas · Colombia</div>
+  </aside>
+  <main id="main" class="main">
+    <section id="screen-explorar" class="screen">
+      <div class="hero"><div><span class="hero-tag"><svg class="icon sm" aria-hidden="true"><use href="#i-route"></use></svg> Rutas aéreas · Equipo 3</span><h1>Encuentra la mejor ruta<br><em>para tu viaje.</em></h1><p>Compara precios, tiempos y escalas entre seis ciudades colombianas. Descubre cómo Dijkstra y BFS encuentran la mejor alternativa.</p></div></div>
+      <div class="stats"><div class="stat"><span class="stat-icon"><svg class="icon lg" aria-hidden="true"><use href="#i-map-pin"></use></svg></span><div><b>06</b><span>Ciudades conectadas</span></div></div><div class="stat"><span class="stat-icon"><svg class="icon lg" aria-hidden="true"><use href="#i-plane-clean"></use></svg></span><div><b>13</b><span>Vuelos dirigidos</span></div></div><div class="stat"><span class="stat-icon"><svg class="icon lg" aria-hidden="true"><use href="#i-layers"></use></svg></span><div><b>03</b><span>Criterios de búsqueda</span></div></div></div>
+      <div class="panel search-box">
+        <div class="trip-type" role="group" aria-label="Tipo de viaje">
+          <button type="button" class="trip-option active" data-trip-type="solo_ida" aria-pressed="true"><svg class="icon sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg> Solo ida</button>
+          <button type="button" class="trip-option" data-trip-type="ida_vuelta" aria-pressed="false"><svg class="icon sm" aria-hidden="true"><use href="#i-swap"></use></svg> Ida y vuelta</button>
+        </div>
+        <p id="tripNote" class="trip-note">Selecciona la mejor ruta de ida. Los vuelos y tarifas son simulados.</p>
+        <div class="form-row">
+        <div class="field"><label for="origin">Ciudad de origen</label><select id="origin"></select></div>
+        <button class="swap" id="swapCities" type="button" title="Intercambiar origen y destino" aria-label="Intercambiar origen y destino"><svg class="icon" aria-hidden="true"><use href="#i-swap"></use></svg></button>
+        <div class="field"><label for="destination">Ciudad de destino</label><select id="destination"></select></div>
+        <div class="field"><label>Optimizar por</label><div class="criteria" role="group" aria-label="Criterio de optimización"><button type="button" class="criterion active" data-criterion="barata" aria-pressed="true"> <svg class="icon sm" aria-hidden="true"><use href="#i-wallet"></use></svg> Precio</button><button type="button" class="criterion" data-criterion="rapida" aria-pressed="false"> <svg class="icon sm" aria-hidden="true"><use href="#i-clock"></use></svg> Tiempo</button><button type="button" class="criterion" data-criterion="menos_escalas" aria-pressed="false"> <svg class="icon sm" aria-hidden="true"><use href="#i-route"></use></svg> Escalas</button></div></div>
+        <button class="btn btn-primary" id="searchButton" type="button"><svg class="icon sm" aria-hidden="true"><use href="#i-search"></use></svg> Buscar ruta</button>
+      </div></div>
+      <div class="explorer-grid">
+        <article class="panel graph-panel"><div class="panel-head"><div><span class="section-label">Grafo dirigido</span><h2>Red aérea de Colombia</h2><p>Las flechas indican el sentido del vuelo; selecciona un tramo para ver su información.</p></div><span class="pill">6 nodos · 13 aristas</span></div><div class="graph-frame"><svg id="flightGraph" viewBox="0 0 820 460" role="img" aria-label="Diagrama de los seis aeropuertos y sus trece vuelos dirigidos"></svg></div><div class="graph-legend"><span class="legend-left"><span class="legend-chip"><i class="legend-dot"></i> Vuelos</span><span class="legend-chip"><i class="legend-dot active"></i> Ida</span><span class="legend-chip"><i class="legend-dot return"></i> Regreso</span></span><span class="graph-controls"><button class="chip-switch active" data-graph-metric="precio_cop">COP</button><button class="chip-switch" data-graph-metric="duracion_min">Minutos</button></span></div><div id="edgeInfo" class="hint" style="padding:0 21px 15px">Selecciona una flecha del grafo para inspeccionar ese vuelo.<span class="mobile-swipe">Desliza horizontalmente para ver todos los aeropuertos.</span></div></article>
+        <article class="panel"><div class="panel-head"><div><span class="section-label">Resultado</span><h2>Tu itinerario óptimo</h2></div><span id="algoTag" class="pill">Dijkstra</span></div><div class="route-result" id="routeResult" aria-live="polite"><div class="empty-state"><span class="empty-symbol"><svg class="icon xl" aria-hidden="true"><use href="#i-route"></use></svg></span><div><strong>Traza tu próxima ruta</strong><p>Selecciona un origen, un destino y el criterio que deseas optimizar.</p></div></div></div></article>
+      </div>
+      <div class="lower-grid">
+        <section class="panel"><div class="panel-head"><div><span class="section-label">DFS · Todas las alternativas</span><h3>Caminos posibles</h3><p>Ordenados por costo y número de tramos; diferencias frente a tu elección.</p></div><span id="pathsCount" class="pill">0 caminos</span></div><div class="alternatives" id="alternativesList"><p class="muted">Realiza una búsqueda para comparar los recorridos simples.</p></div></section>
+        <section class="panel"><div class="panel-head"><div><span class="section-label">Visualización de algoritmos</span><h3>Exploración paso a paso</h3></div><span id="traceAlgo" class="pill">—</span></div><div class="trace-content"><div id="traceLegControls" class="trace-leg-controls" hidden style="margin-bottom:12px" role="group" aria-label="Tramo que se visualiza"><button type="button" class="trace-leg-btn active" data-trace-leg="ida" aria-pressed="true">Ida</button><button type="button" class="trace-leg-btn" data-trace-leg="regreso" aria-pressed="false">Regreso</button></div><div class="trace-step" id="traceStep"><strong>Sin exploración</strong><p>Al ejecutar una búsqueda podrás recorrer los vértices que visita el algoritmo.</p></div><div class="trace-buttons"><button id="tracePrev" class="btn btn-small btn-secondary" disabled><svg class="icon sm" aria-hidden="true"><use href="#i-arrow-left"></use></svg> Anterior</button><span class="trace-counter" id="traceCounter">0 / 0</span><button id="traceNext" class="btn btn-small btn-secondary" disabled>Siguiente <svg class="icon sm" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button></div><div class="trace-note">Dijkstra elige menor costo acumulado; BFS recorre por niveles de tramos.</div></div></section>
+      </div>
+    </section>
+    <section id="screen-reservas" class="screen" hidden><div class="hero"><div><span class="hero-tag"><svg class="icon sm" aria-hidden="true"><use href="#i-clipboard"></use></svg> Gestión de reservas</span><h1>Tus viajes,<br><em>bajo control.</em></h1><p>Reserva vuelos de solo ida o ida y vuelta con un código único; tus datos se cifran y se consultan con un token privado.</p></div></div>
+      <div id="persistenceWarning" class="notice-banner" hidden>El navegador no permite almacenamiento persistente en este contexto. Las reservas de esta sesión se perderán al recargar o cerrar la página.</div>
+      <div class="page-grid">
+        <section class="panel"><div class="panel-head"><div><span class="section-label">Registro seguro</span><h2>Confirmar una reserva</h2></div><span class="pill green">AES-256-GCM</span></div><div class="panel-body"><div id="bookingRoute" class="mini-summary"><strong>Aún no has seleccionado una ruta</strong><p>Vuelve a “Explorar rutas”, optimiza tu itinerario y elige “Reservar esta ruta”.</p></div><div class="form-stack"><div class="field"><label for="passengerName">Nombre del pasajero</label><input id="passengerName" type="text" maxlength="90" autocomplete="name" placeholder="Nombre y apellido"></div><div class="form-two"><div class="field"><label for="passengerDoc">Documento de identidad</label><input id="passengerDoc" type="text" maxlength="40" placeholder="Documento de prueba"></div><div class="field"><label for="passengerPhone">Teléfono</label><input id="passengerPhone" type="tel" maxlength="30" autocomplete="tel" placeholder="300 000 0000"></div></div><button id="bookingButton" class="btn btn-primary btn-wide" type="button"><svg class="icon sm" aria-hidden="true"><use href="#i-lock"></use></svg> Cifrar y confirmar reserva</button></div><div id="bookingFeedback" aria-live="polite"></div><p class="hint" style="margin-bottom:0">Para la práctica usa datos ficticios. El token privado aparecerá una sola vez y no se almacenará en texto claro.</p></div></section>
+        <section class="panel"><div class="panel-head"><div><span class="section-label">Autorización</span><h2>Consultar o cancelar</h2></div><span class="pill">Código + token</span></div><div class="panel-body"><div class="form-stack"><div class="field"><label for="lookupCode">Código de reserva · 6 caracteres</label><input id="lookupCode" type="text" maxlength="6" autocomplete="off" placeholder="Ej. A7X4P2" style="text-transform:uppercase"></div><div class="field"><label for="lookupToken">Token privado de consulta</label><input id="lookupToken" type="password" autocomplete="off" placeholder="Pega el token entregado al confirmar"></div><div class="form-actions"><button id="lookupButton" class="btn btn-secondary" type="button"><svg class="icon sm" aria-hidden="true"><use href="#i-search"></use></svg> Consultar y descifrar</button><button id="cancelButton" class="btn btn-danger" type="button"><svg class="icon sm" aria-hidden="true"><use href="#i-x-circle"></use></svg> Cancelar reserva</button></div></div><div id="lookupResult" aria-live="polite" style="margin-top:16px"><p class="muted">Para consultar o cancelar una reserva, introduce su código y el token privado. La cancelación requiere confirmación y no elimina el historial.</p></div></div></section>
+      </div>
+      <div class="panel" style="margin-top:18px"><div class="panel-head"><div><span class="section-label">Índice en memoria / IndexedDB</span><h2>Registros de esta instalación</h2><p>Solo se muestran metadatos operativos; nunca datos personales ni tokens.</p></div><span id="recordCount" class="pill">0 reservas</span></div><div class="panel-body"><div id="recordLedger" class="ledger"><p class="muted">Todavía no hay reservas registradas.</p></div></div></div>
+    </section>
+    <section id="screen-seguridad" class="screen" hidden><div class="hero"><div><span class="hero-tag"><svg class="icon sm" aria-hidden="true"><use href="#i-shield"></use></svg> Seguridad · AES-256-GCM</span><h1>Protección de datos<br><em>transparente.</em></h1><p>Cifrado de verdad mediante Web Crypto API: clave de 256 bits, nonce de 96 bits, etiqueta de 128 bits y AAD sobre el itinerario.</p></div></div>
+      <div class="security-grid"><article class="panel"><div class="panel-head"><div><span class="section-label">Paquete autenticado</span><h2>Inspector criptográfico</h2></div><span class="pill green">Web Crypto API</span></div><div class="panel-body"><p class="block-intro">Autoriza una consulta para mostrar el paquete cifrado que realmente está almacenado. El contenido del pasajero permanece cifrado.</p><div class="form-stack"><div class="field"><label for="inspectCode">Código de reserva</label><input id="inspectCode" maxlength="6" autocomplete="off" placeholder="Código de 6 caracteres"></div><div class="field"><label for="inspectToken">Token privado</label><input id="inspectToken" type="password" autocomplete="off" placeholder="Token entregado al confirmar"></div><button id="inspectButton" class="btn btn-secondary" type="button"><svg class="icon sm" aria-hidden="true"><use href="#i-lock"></use></svg> Ver paquete cifrado real</button></div><pre id="packetOutput" class="code-view" style="margin-top:16px">{ "mensaje": "Autoriza una consulta para inspeccionar un paquete" }</pre><div class="inline-actions"><button class="btn btn-small btn-ghost" id="copyPacket" type="button" disabled><svg class="icon sm" aria-hidden="true"><use href="#i-copy"></use></svg> Copiar JSON</button><span class="hint">Incluye IV, ciphertext + tag y AAD canónico.</span></div></div></article>
+      <article class="panel"><div class="panel-head"><div><span class="section-label">Auditoría controlada</span><h2>Simular manipulación</h2></div><span class="pill amber">No altera las reservas</span></div><div class="panel-body"><p class="block-intro">Después de autorizar un paquete, prueba qué sucede si cambia el mensaje cifrado, el nonce, los metadatos o la clave.</p><div class="form-stack"><div class="field"><label for="tamperCase">Escenario de prueba</label><select id="tamperCase"><option value="ciphertext">Modificar un byte del ciphertext</option><option value="nonce">Modificar un byte del nonce</option><option value="aad">Cambiar el precio en el AAD</option><option value="key">Descifrar con otra clave AES-256</option></select></div><button id="tamperButton" class="btn btn-danger" type="button" disabled><svg class="icon sm" aria-hidden="true"><use href="#i-shield"></use></svg> Ejecutar prueba de integridad</button></div><div id="tamperResult" class="message" aria-live="polite">Ninguna prueba ejecutada.</div><div class="security-rules" style="margin-top:18px"><strong>¿Qué se protege?</strong><p>Los datos del pasajero se cifran. Los campos operativos son visibles pero están autenticados como AAD: código, origen, destino, criterio, itinerario, costo, duración, escalas y estado.</p><strong>¿Qué verifica el token?</strong><p>Un HMAC-SHA256 comprueba que la consulta posee el secreto privado. El token no aparece en los registros guardados.</p></div></div></article></div>
+      <div class="notice-banner" style="margin-top:18px">Privacidad: la aplicación no transmite datos a ningún servidor. En este laboratorio, las claves no exportables se guardan localmente cuando IndexedDB lo permite. El cifrado protege el almacenamiento, pero no sustituye autenticación de usuarios ni seguridad de un backend real.</div>
+    </section>
+    <section id="screen-pruebas" class="screen" hidden><div class="hero"><div><span class="hero-tag"><svg class="icon sm" aria-hidden="true"><use href="#i-flask"></use></svg> Control de calidad</span><h1>Resultados que<br><em>puedes comprobar.</em></h1><p>Comprueba Dijkstra, BFS y DFS, además de reservas de solo ida e ida y vuelta, cifrado, manipulación, cancelación y errores sin tocar tus reservas reales.</p></div></div>
+      <article class="panel"><div class="panel-head"><div><span class="section-label">Suite aislada</span><h2>Pruebas automatizadas en tu navegador</h2><p>Utiliza claves y una base de datos de prueba independientes.</p></div><button id="testsButton" class="btn btn-primary"><svg class="icon sm" aria-hidden="true"><use href="#i-check-circle"></use></svg> Ejecutar suite completa</button></div><div id="testsSummary" aria-live="polite"></div><div id="testsList" class="test-results"><p class="muted">Pulsa «Ejecutar suite completa» para ver los resultados detallados.</p></div></article>
+    </section>
+    <section id="screen-gantt" class="screen" hidden><div class="hero"><div><span class="hero-tag"><svg class="icon sm" aria-hidden="true"><use href="#i-calendar-days"></use></svg> Cronograma académico</span><h1>Un proyecto.<br><em>31 tareas completas.</em></h1><p>De la investigación de grafos al ensayo final, esta web reúne la lógica de la arquitectura GrafoVuelos → GestorReservas → Main.</p></div></div>
+      <div class="panel"><div class="panel-head"><div><span class="section-label">Mapa de implementación</span><h2>Secuencia del Gantt</h2><p>Actividades académicas reflejadas en las secciones de la aplicación.</p></div><span class="pill">T1 → T31</span></div><div class="panel-body"><div id="ganttTimeline" class="timeline"></div></div></div>
+    </section>
+  </main>
+</div>
+<div class="toast-stack" id="toastStack" aria-live="polite"></div>
+<div class="dialog-backdrop" id="tokenModal" hidden role="presentation"><div class="dialog" role="dialog" aria-modal="true" aria-labelledby="tokenTitle"><span class="success-icon"><svg class="icon xl" aria-hidden="true"><use href="#i-check-circle"></use></svg></span><h2 id="tokenTitle">Reserva confirmada</h2><p>Guarda el código y el token privado. <strong>El token aparecerá solo en esta confirmación</strong>: cuando cierres esta ventana no podrás recuperarlo.</p><div class="field"><label>Código de reserva</label><div class="secret"><code id="newBookingCode"></code><button class="btn btn-small btn-secondary" id="copyBookingCode"><svg class="icon sm" aria-hidden="true"><use href="#i-copy"></use></svg> Copiar</button></div></div><div class="field"><label>Token privado de consulta</label><div class="secret"><code id="newBookingToken"></code><button class="btn btn-small btn-secondary" id="copyBookingToken"><svg class="icon sm" aria-hidden="true"><use href="#i-copy"></use></svg> Copiar</button></div></div><small>Necesitarás ambos datos para consultar, descifrar o cancelar la reserva. No compartas el token.</small><div class="dialog-footer"><button class="btn btn-primary" id="closeTokenModal">He guardado mis datos</button></div></div></div>
+<script>
+'use strict';
+
+// ============================================================================
+// EQUIPO 3 / TAREAS 1-12: Estructuras y grafo dirigido oficial
+// ============================================================================
+const CITIES = ['Rionegro', 'Bogotá', 'Pereira', 'Cali', 'Cartagena', 'Barranquilla'];
+const FLIGHTS = [
+  ['Rionegro','Bogotá',350000,55], ['Rionegro','Pereira',120000,45],
+  ['Rionegro','Cali',260000,65], ['Pereira','Bogotá',150000,70],
+  ['Pereira','Cali',60000,50], ['Cali','Bogotá',60000,85],
+  ['Cali','Cartagena',180000,100], ['Bogotá','Rionegro',210000,65],
+  ['Bogotá','Cartagena',300000,95], ['Bogotá','Barranquilla',250000,110],
+  ['Cartagena','Barranquilla',70000,45],
+  ['Barranquilla','Cartagena',90000,55],
+  ['Barranquilla','Rionegro',400000,100]
+];
+const METADATA_FIELDS = ['codigo_reserva','origen','destino','criterio','itinerario','costo_cop','duracion_min','escalas','estado'];
+const ROUND_TRIP_FIELDS = ['itinerario_regreso','costo_ida_cop','costo_regreso_cop','duracion_ida_min','duracion_regreso_min','escalas_ida','escalas_regreso'];
+const CRITERIA = {barata:{title:'Menor precio',algorithm:'Dijkstra',field:'costo_cop'},rapida:{title:'Menor tiempo',algorithm:'Dijkstra',field:'duracion_min'},menos_escalas:{title:'Menos escalas',algorithm:'BFS',field:'tramos'}};
+const CODE_CHARS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+const fmtCOP = n => new Intl.NumberFormat('es-CO',{maximumFractionDigits:0}).format(n) + ' COP';
+const $ = selector => document.querySelector(selector);
+const $$ = selector => Array.from(document.querySelectorAll(selector));
+const esc = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+const clone = obj => JSON.parse(JSON.stringify(obj));
+class AppError extends Error {constructor(message){super(message);this.name='AppError';}}
+const ensure = (ok,message) => {if(!ok)throw new AppError(message);};
+function normalizeName(value){return String(value||'').trim().replace(/\s+/g,' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');}
+function canonical(value){if(Array.isArray(value))return '['+value.map(canonical).join(',')+']';if(value!==null&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+canonical(value[k])).join(',')+'}';return JSON.stringify(value);}
+function metaOf(record){
+  const out={};
+  for(const key of METADATA_FIELDS){ensure(Object.prototype.hasOwnProperty.call(record,key),'Metadatos incompletos.');out[key]=clone(record[key]);}
+  // Las reservas anteriores carecen de tipo_viaje: conservar exactamente su AAD.
+  if(Object.prototype.hasOwnProperty.call(record,'tipo_viaje')){
+    ensure(['solo_ida','ida_vuelta'].includes(record.tipo_viaje),'Tipo de viaje inválido.');
+    out.tipo_viaje=record.tipo_viaje;
+    if(record.tipo_viaje==='ida_vuelta')for(const key of ROUND_TRIP_FIELDS){
+      ensure(Object.prototype.hasOwnProperty.call(record,key),'Faltan datos del regreso.');
+      out[key]=clone(record[key]);
+    }
+  }
+  return out;
+}
+function summarizePath(path,criterion='alternativa',source=graph){
+  let price=0,duration=0;
+  for(let i=0;i<path.length-1;i++){
+    const edge=source.adj.get(path[i]).get(path[i+1]);
+    ensure(Boolean(edge),'Itinerario con conexión inexistente.');
+    price+=edge.precio_cop;duration+=edge.duracion_min;
+  }
+  const tramos=Math.max(0,path.length-1);
+  return {criterio:criterion,itinerario:path.slice(),costo_cop:price,duracion_min:duration,tramos,escalas:Math.max(0,tramos-1)};
+}
+class MinHeap{
+  constructor(){this.items=[];}
+  static less(a,b){if(a.weight!==b.weight)return a.weight<b.weight;if(a.city!==b.city)return a.city<b.city;return a.path.join('\u0000')<b.path.join('\u0000');}
+  push(v){const a=this.items;a.push(v);let i=a.length-1;while(i>0){let p=(i-1)>>1;if(!MinHeap.less(a[i],a[p]))break;[a[i],a[p]]=[a[p],a[i]];i=p;}}
+  pop(){const a=this.items;if(!a.length)return null;const top=a[0];const last=a.pop();if(a.length){a[0]=last;let i=0;while(true){let l=2*i+1,r=l+1,m=i;if(l<a.length&&MinHeap.less(a[l],a[m]))m=l;if(r<a.length&&MinHeap.less(a[r],a[m]))m=r;if(m===i)break;[a[i],a[m]]=[a[m],a[i]];i=m;}}return top;}
+  get size(){return this.items.length;}
+}
+class GrafoVuelos{
+  constructor(cities=CITIES,flights=FLIGHTS){
+    this.adj=new Map();cities.forEach(c=>this.agregarCiudad(c));
+    flights.forEach(([from,to,price,time])=>this.agregarVuelo(from,to,price,time));this.validarGrafo();
+  }
+  agregarCiudad(name){ensure(typeof name==='string'&&name.trim(),'Nombre de ciudad inválido.');if(!this.adj.has(name))this.adj.set(name,new Map());}
+  agregarVuelo(from,to,price,time){ensure(this.adj.has(from)&&this.adj.has(to)&&from!==to,'Extremos del vuelo inválidos.');ensure(Number.isInteger(price)&&price>=0&&Number.isInteger(time)&&time>=0,'Precio o duración inválidos.');ensure(!this.adj.get(from).has(to),'El vuelo dirigido ya existe.');this.adj.get(from).set(to,{precio_cop:price,duracion_min:time});}
+  validarGrafo(){ensure(this.adj.size>0,'El grafo no tiene ciudades.');for(const [from,neighbors] of this.adj){ensure(typeof from==='string'&&neighbors instanceof Map,'Grafo inválido.');for(const [to,v] of neighbors){ensure(this.adj.has(to)&&to!==from,'Vuelo hacia ciudad inválida.');ensure(Number.isInteger(v.precio_cop)&&v.precio_cop>=0&&Number.isInteger(v.duracion_min)&&v.duracion_min>=0,'Pesos inválidos.');}}return true;}
+  resolverCiudad(input){const norm=normalizeName(input);ensure(norm,'Selecciona una ciudad.');for(const c of this.adj.keys())if(normalizeName(c)===norm)return c;throw new AppError('Ciudad no registrada: '+input);}
+  endpoints(from,to){const a=this.resolverCiudad(from),b=this.resolverCiudad(to);ensure(a!==b,'El origen y el destino deben ser diferentes.');return [a,b];}
+  edgeCount(){return Array.from(this.adj.values()).reduce((n,edges)=>n+edges.size,0);}
+  dijkstra(from,to,field){const [start,end]=this.endpoints(from,to),best=new Map([[start,0]]),queue=new MinHeap(),trace=[];queue.push({weight:0,city:start,path:[start]});while(queue.size){const current=queue.pop();if(current.weight!==best.get(current.city))continue;trace.push({city:current.city,weight:current.weight,path:current.path.slice(),label:'Extraído de la cola de prioridad'});if(current.city===end)return {route:current.path,trace};for(const [toCity,edge] of this.adj.get(current.city)){const next=current.weight+edge[field];if(!best.has(toCity)||next<best.get(toCity)){best.set(toCity,next);queue.push({weight:next,city:toCity,path:current.path.concat(toCity)});}}}throw new AppError('No existe ruta entre estas ciudades.');}
+  bfs(from,to){const [start,end]=this.endpoints(from,to),queue=[{city:start,path:[start]}],seen=new Set([start]),trace=[];let head=0;while(head<queue.length){const current=queue[head++];trace.push({city:current.city,weight:current.path.length-1,path:current.path.slice(),label:'Extraído de la cola FIFO por niveles'});if(current.city===end)return {route:current.path,trace};for(const city of this.adj.get(current.city).keys())if(!seen.has(city)){seen.add(city);queue.push({city,path:current.path.concat(city)});}}throw new AppError('No existe ruta entre estas ciudades.');}
+  rutaMasBarata(from,to){const data=this.dijkstra(from,to,'precio_cop');return {...summarizePath(data.route,'barata',this),trace:data.trace};}
+  rutaMasRapida(from,to){const data=this.dijkstra(from,to,'duracion_min');return {...summarizePath(data.route,'rapida',this),trace:data.trace};}
+  rutaMenosEscalas(from,to){const data=this.bfs(from,to);return {...summarizePath(data.route,'menos_escalas',this),trace:data.trace};}
+  buscarRuta(from,to,criterion){ensure(criterion in CRITERIA,'Criterio no permitido.');return criterion==='barata'?this.rutaMasBarata(from,to):criterion==='rapida'?this.rutaMasRapida(from,to):this.rutaMenosEscalas(from,to);}
+  buscarTodosLosCaminos(from,to){const [start,end]=this.endpoints(from,to),paths=[];const visit=(city,path)=>{if(city===end){paths.push(summarizePath(path,'alternativa',this));return;}for(const next of this.adj.get(city).keys())if(!path.includes(next))visit(next,path.concat(next));};visit(start,[start]);paths.sort((a,b)=>a.costo_cop-b.costo_cop||a.tramos-b.tramos|| (a.itinerario.join('|')<b.itinerario.join('|')?-1:1));return paths;}
+}
+const graph=new GrafoVuelos();
+
+// ============================================================================
+// EQUIPO 3 / TAREAS 17-20 Y 27-29: Web Crypto AES-256-GCM y reservas
+// ============================================================================
+function toBase64(data){const bytes=data instanceof Uint8Array?data:new Uint8Array(data);let s='';for(let i=0;i<bytes.length;i+=0x4000)s+=String.fromCharCode(...bytes.subarray(i,i+0x4000));return btoa(s);}
+function fromBase64(text){ensure(typeof text==='string'&&text.length>0&&/^[A-Za-z0-9+/]*={0,2}$/.test(text)&&text.length%4===0,'El campo Base64 es inválido.');try{const data=atob(text);return Uint8Array.from(data,ch=>ch.charCodeAt(0));}catch(e){throw new AppError('El campo Base64 es inválido.');}}
+function randomBytes(n){const result=new Uint8Array(n);crypto.getRandomValues(result);return result;}
+function randomCode(){let out='';while(out.length<6){const bytes=randomBytes(12);for(const value of bytes){if(value>=252)continue;out+=CODE_CHARS[value%36];if(out.length===6)break;}}return out;}
+function randomToken(){return toBase64(randomBytes(24)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function idbRequest(req){return new Promise((resolve,reject)=>{req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Error IndexedDB'));});}
+function openDatabase(){return new Promise((resolve,reject)=>{if(!('indexedDB'in window))return reject(new Error('IndexedDB no disponible'));let req;try{req=indexedDB.open('aerograph-equipo3-v1',1);}catch(e){reject(e);return;}req.onupgradeneeded=()=>{const db=req.result;if(!db.objectStoreNames.contains('records'))db.createObjectStore('records',{keyPath:'codigo_reserva'});if(!db.objectStoreNames.contains('config'))db.createObjectStore('config',{keyPath:'id'});};req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error||new Error('Error al iniciar IndexedDB'));req.onblocked=()=>reject(new Error('IndexedDB bloqueado'));});}
+class Vault{
+  constructor(db=null){this.db=db;this.records=new Map();this.settings=new Map();this.persistent=Boolean(db);}
+  async operation(store,action,value,key){
+    if(!this.db){const map=store==='records'?this.records:this.settings;const k=key||(value&&(value.codigo_reserva||value.id));if(action==='get')return map.has(k)?map.get(k):null;if(action==='getAll')return Array.from(map.values());if(action==='add'){ensure(!map.has(k),'Ya existe un código de reserva igual.');map.set(k,clone(value));return k;}if(action==='put'){map.set(k,store==='records'?clone(value):value);return k;}return null;}
+    const mode=(action==='get'||action==='getAll')?'readonly':'readwrite';const tx=this.db.transaction(store,mode);const os=tx.objectStore(store);try{let req;if(action==='get')req=os.get(key);else if(action==='getAll')req=os.getAll();else if(action==='add')req=os.add(value);else req=os.put(value);return await idbRequest(req);}catch(e){throw e;}
+  }
+  getRecord(code){return this.operation('records','get',null,code);}
+  allRecords(){return this.operation('records','getAll');}
+  addRecord(record){return this.operation('records','add',record);}
+  putRecord(record){return this.operation('records','put',record);}
+  getConfig(){return this.operation('config','get',null,'keys');}
+  setConfig(value){return this.operation('config','put',{id:'keys',...value});}
+}
+class SecurityService{
+  constructor(vault){this.vault=vault;this.aesKey=null;this.hmacKey=null;this.usedNonces=new Set();}
+  async init(){ensure(Boolean(window.crypto&&crypto.subtle),'Web Crypto API no disponible. Abre este archivo en un navegador moderno con contexto seguro.');const old=await this.vault.getConfig();if(old&&old.aesKey&&old.hmacKey){this.aesKey=old.aesKey;this.hmacKey=old.hmacKey;}else{this.aesKey=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);this.hmacKey=await crypto.subtle.generateKey({name:'HMAC',hash:'SHA-256',length:256},false,['sign','verify']);await this.vault.setConfig({aesKey:this.aesKey,hmacKey:this.hmacKey});}const saved=await this.vault.allRecords();saved.forEach(r=>{if(r.paquete_cifrado&&r.paquete_cifrado.nonce)this.usedNonces.add(r.paquete_cifrado.nonce);});}
+  aad(meta){return new TextEncoder().encode(canonical({dominio:'AEROGRAPH-EQUIPO3-V1',version:1,algoritmo:'AES-256-GCM',metadatos:meta}));}
+  async encrypt(passenger,meta){let nonce,iv;for(let attempts=0;attempts<25;attempts++){iv=randomBytes(12);nonce=toBase64(iv);if(!this.usedNonces.has(nonce))break;}ensure(!this.usedNonces.has(nonce),'No se pudo generar un IV único.');const input=new TextEncoder().encode(canonical(passenger));const result=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:this.aad(meta),tagLength:128},this.aesKey,input);this.usedNonces.add(nonce);return {version:1,algoritmo:'AES-256-GCM',nonce,ciphertext:toBase64(result)};}
+  async decrypt(pack,meta,key=this.aesKey){ensure(pack&&typeof pack==='object'&&pack.version===1&&pack.algoritmo==='AES-256-GCM'&&typeof pack.nonce==='string'&&typeof pack.ciphertext==='string','Paquete AES-GCM incompleto o incompatible.');const iv=fromBase64(pack.nonce),cipher=fromBase64(pack.ciphertext);ensure(iv.length===12&&cipher.length>=16,'Longitud inválida de IV o etiqueta GCM.');try{const clear=await crypto.subtle.decrypt({name:'AES-GCM',iv,additionalData:this.aad(meta),tagLength:128},key,cipher);const p=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(clear));ensure(p&&typeof p==='object','Contenido descifrado inválido.');return p;}catch(e){throw new AppError('Autenticidad rechazada: ciphertext, nonce, AAD o clave inválidos.');}}
+  async mac(code,token){const content=new TextEncoder().encode('AEROGRAPH|ACCESO|V1|'+code+'|'+token);return toBase64(await crypto.subtle.sign('HMAC',this.hmacKey,content));}
+  async checkMac(code,token,expected){const content=new TextEncoder().encode('AEROGRAPH|ACCESO|V1|'+code+'|'+token);return crypto.subtle.verify('HMAC',this.hmacKey,fromBase64(expected),content);}
+}
+function validatePassenger(person){ensure(person&&typeof person==='object','Debes ingresar datos de pasajero.');for(const key of ['nombre','documento','telefono'])ensure(typeof person[key]==='string'&&person[key].trim(),'El campo '+key+' no puede estar vacío.');ensure(person.nombre.length<=90&&person.documento.length<=40&&person.telefono.length<=30,'Uno de los campos supera la longitud permitida.');}
+class GestorReservas{
+  constructor(grafo,vault,security){this.grafo=grafo;this.vault=vault;this.security=security;}
+  async crearReserva(from,to,criterion,passenger,tipoViaje='solo_ida'){
+    validatePassenger(passenger);
+    ensure(['solo_ida','ida_vuelta'].includes(tipoViaje),'Selecciona un tipo de viaje válido.');
+    const ida=this.grafo.buscarRuta(from,to,criterion);
+    // La red es dirigida: optimizar regreso separadamente, no invertir la ida.
+    const regreso=tipoViaje==='ida_vuelta'?this.grafo.buscarRuta(to,from,criterion):null;
+    let attempts=0;
+    while(attempts++<100){
+      const code=randomCode();if(await this.vault.getRecord(code))continue;
+      const token=randomToken();
+      const metadata={
+        codigo_reserva:code,origen:ida.itinerario[0],destino:ida.itinerario[ida.itinerario.length-1],
+        criterio:ida.criterio,itinerario:ida.itinerario,
+        costo_cop:ida.costo_cop+(regreso?regreso.costo_cop:0),
+        duracion_min:ida.duracion_min+(regreso?regreso.duracion_min:0),
+        escalas:ida.escalas+(regreso?regreso.escalas:0),
+        estado:'CONFIRMADA',tipo_viaje:tipoViaje
+      };
+      if(regreso)Object.assign(metadata,{
+        itinerario_regreso:regreso.itinerario,
+        costo_ida_cop:ida.costo_cop,costo_regreso_cop:regreso.costo_cop,
+        duracion_ida_min:ida.duracion_min,duracion_regreso_min:regreso.duracion_min,
+        escalas_ida:ida.escalas,escalas_regreso:regreso.escalas
+      });
+      // AAD autenticado: los dos itinerarios, sus cifras y el estado del viaje.
+      const pack=await this.security.encrypt(passenger,metadata);
+      const record={...metadata,paquete_cifrado:pack,token_mac:await this.security.mac(code,token)};
+      try{await this.vault.addRecord(record);return {codigo:code,token,metadata};}
+      catch(e){if(e.name==='ConstraintError'||String(e.message).includes('Ya existe'))continue;throw e;}
+    }
+    throw new AppError('No fue posible generar un código único.');
+  }
+  async authorize(code,token){const c=String(code||'').trim().toUpperCase();ensure(/^[A-Z0-9]{6}$/.test(c)&&typeof token==='string'&&token.trim(),'Ingresa un código de seis caracteres y el token privado.');const record=await this.vault.getRecord(c);if(!record)throw new AppError('Código o token de consulta incorrecto.');let ok=false;try{ok=await this.security.checkMac(c,token.trim(),record.token_mac);}catch(e){}ensure(ok,'Código o token de consulta incorrecto.');const passenger=await this.security.decrypt(record.paquete_cifrado,metaOf(record));return {record,passenger};}
+  async cancelarReserva(code,token){const {record,passenger}=await this.authorize(code,token);if(record.estado==='CANCELADA')return false;const oldNonce=record.paquete_cifrado.nonce;const metadata={...metaOf(record),estado:'CANCELADA'};const pack=await this.security.encrypt(passenger,metadata);ensure(pack.nonce!==oldNonce,'No se renovó el nonce al cancelar.');await this.vault.putRecord({...record,...metadata,paquete_cifrado:pack});return true;}
+}
+
+// ============================================================================
+// EQUIPO 3 / TAREAS 20-31: Interfaz, visualizador y pruebas de integración
+// ============================================================================
+const POS={Rionegro:[145,310],Pereira:[290,368],Cali:[382,410],Bogotá:[376,192],Cartagena:[614,155],Barranquilla:[705,60]};
+const SVG_NS='http://www.w3.org/2000/svg';
+function svgEl(tag,attr={},text){const e=document.createElementNS(SVG_NS,tag);for(const [k,v] of Object.entries(attr))e.setAttribute(k,String(v));if(text!==undefined)e.textContent=text;return e;}
+let currentCriterion='barata',currentTripType='solo_ida',selectedTripType='solo_ida',currentRoute=null,currentReturnRoute=null,traceLeg='ida',traceIndex=0,graphMetric='precio_cop',traceFocus=null,vault=null,security=null,manager=null,inspectAuth=null,lookupAuthorizedCode=null,busy=false;
+function renderGraph(){const svg=$('#flightGraph');svg.textContent='';const defs=svgEl('defs');for(const [name,color] of [['normal','#b8c5d6'],['active','#2563eb'],['return','#0f9872']]){const marker=svgEl('marker',{id:'arrow-'+name,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'});marker.appendChild(svgEl('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:color}));defs.appendChild(marker);}svg.appendChild(defs);const active=new Set(),returnActive=new Set();if(currentRoute)for(let i=0;i<currentRoute.itinerario.length-1;i++)active.add(currentRoute.itinerario[i]+'→'+currentRoute.itinerario[i+1]);if(currentReturnRoute)for(let i=0;i<currentReturnRoute.itinerario.length-1;i++)returnActive.add(currentReturnRoute.itinerario[i]+'→'+currentReturnRoute.itinerario[i+1]);
+  for(const [from,to,price,time] of FLIGHTS){const [x1,y1]=POS[from],[x2,y2]=POS[to],dx=x2-x1,dy=y2-y1,len=Math.hypot(dx,dy),ux=dx/len,uy=dy/len,nx=-uy,ny=ux,reciprocal=graph.adj.get(to).has(from),curve=reciprocal?23:Math.abs(dx)>130?14:10;const sx=x1+ux*32,sy=y1+uy*32,ex=x2-ux*37,ey=y2-uy*37,cx=(sx+ex)/2+nx*curve,cy=(sy+ey)/2+ny*curve,path=`M ${sx} ${sy} Q ${cx} ${cy} ${ex} ${ey}`,selected=active.has(from+'→'+to),isReturn=!selected&&returnActive.has(from+'→'+to);const g=svgEl('g',{'data-edge':from+'→'+to,tabindex:'0',role:'button','aria-label':from+' a '+to+', '+fmtCOP(price)+', '+time+' minutos'});const hit=svgEl('path',{d:path,fill:'none',stroke:'transparent','stroke-width':17});const line=svgEl('path',{d:path,fill:'none',stroke:selected?'#2563eb':isReturn?'#0f9872':'#b8c5d6','stroke-width':selected||isReturn?3.3:1.85,'stroke-opacity':selected||isReturn?1:.92,'marker-end':`url(#arrow-${selected?'active':isReturn?'return':'normal'})`,'stroke-linecap':'round'});g.append(hit,line);g.appendChild(svgEl('title',{},`${from} → ${to}\n${fmtCOP(price)} · ${time} min`));const show=()=>{const field=graphMetric==='precio_cop'?fmtCOP(price):time+' min';$('#edgeInfo').textContent=`${from} → ${to} · ${field} · Vuelo directo`;};g.addEventListener('click',show);g.addEventListener('focus',show);svg.appendChild(g);
+    if(selected||isReturn){const tx=.25*sx+.5*cx+.25*ex,ty=.25*sy+.5*cy+.25*ey;const label=graphMetric==='precio_cop'?new Intl.NumberFormat('es-CO',{maximumFractionDigits:0}).format(price):time+' min';const w=label.length*6.4+16;svg.appendChild(svgEl('rect',{x:tx-w/2,y:ty-24,width:w,height:20,rx:6,fill:isReturn?'#ecfdf5':'#eff6ff',stroke:isReturn?'#a7ebd4':'#bed4ff','stroke-width':.8}));svg.appendChild(svgEl('text',{x:tx,y:ty-10,'text-anchor':'middle',fill:isReturn?'#047857':'#1d4ed8','font-size':11,'font-weight':700},label));}
+  }
+  for(const city of CITIES){const [x,y]=POS[city],isActive=Boolean(currentRoute&&currentRoute.itinerario.includes(city)),inReturn=Boolean(currentReturnRoute&&currentReturnRoute.itinerario.includes(city)),focus=traceFocus===city;svg.appendChild(svgEl('circle',{cx:x,cy:y,r:focus?39:30,fill:focus?'#dbeafe':isActive?'#eff6ff':inReturn?'#ecfdf5':'#ffffff',stroke:focus?'#2563eb':isActive?'#2563eb':inReturn?'#0f9872':'#bdc9d8','stroke-width':focus?3:2}));svg.appendChild(svgEl('circle',{cx:x,cy:y-4,r:4,fill:isActive?'#2563eb':inReturn?'#0f9872':'#9aacc2'}));const fs=city==='Barranquilla'?12.5:city==='Cartagena'?13:14;svg.appendChild(svgEl('text',{x,y:y+12,'text-anchor':'middle',fill:'#253449','font-size':fs,'font-weight':750},city));}
+}
+function showScreen(name){$$('.screen').forEach(s=>s.hidden=s.id!=='screen-'+name);$$('[data-nav]').forEach(b=>{const yes=b.dataset.nav===name;b.classList.toggle('active',yes);b.setAttribute('aria-current',yes?'page':'false');});if(name==='reservas')renderLedger();window.scrollTo({top:0,behavior:'smooth'});}
+function displayError(where,message){where.innerHTML='<div class="message error">'+esc(message)+'</div>';}
+function toast(message,error=false){const el=document.createElement('div');el.className='toast'+(error?' error':'');el.textContent=message;$('#toastStack').appendChild(el);setTimeout(()=>el.remove(),5000);}
+function routeStops(route){
+  return route.itinerario.map((city,i)=>`<div class="stop"><i class="stop-dot"></i><span>${esc(city)}</span><small>${i===0?'Salida':i===route.itinerario.length-1?'Destino':`Escala ${i}`}</small></div>`).join('');
+}
+function tripTotals(){
+  ensure(currentRoute,'Primero busca una ruta.');
+  const ida=currentRoute,regreso=currentReturnRoute;
+  return {costo_cop:ida.costo_cop+(regreso?regreso.costo_cop:0),duracion_min:ida.duracion_min+(regreso?regreso.duracion_min:0),escalas:ida.escalas+(regreso?regreso.escalas:0),tramos:ida.tramos+(regreso?regreso.tramos:0)};
+}
+function legHTML(route,label){
+  return `<div class="trip-leg"><div class="section-label">${esc(label)}</div><div class="route-title" style="margin-top:8px">${esc(route.itinerario[0])} <span class="muted">→</span> ${esc(route.itinerario[route.itinerario.length-1])}</div><div class="stops">${routeStops(route)}</div><div class="leg-totals"><b>${esc(fmtCOP(route.costo_cop))}</b> · ${route.duracion_min} min · ${route.escalas} escala${route.escalas===1?'':'s'}</div></div>`;
+}
+function renderRoute(){
+  const ida=currentRoute;if(!ida)return;
+  const regreso=currentReturnRoute,multi=Boolean(regreso),total=tripTotals();
+  $('#algoTag').textContent=CRITERIA[ida.criterio].algorithm;
+  $('#routeResult').innerHTML=`<div class="section-label">${esc(CRITERIA[ida.criterio].title)} · ${CRITERIA[ida.criterio].algorithm} · ${multi?'Ida y vuelta':'Solo ida'}</div>
+    ${legHTML(ida,multi?'Vuelo de ida':'Itinerario de ida')}${regreso?legHTML(regreso,'Vuelo de regreso'):''}
+    ${multi?'<div class="trip-total-label">Total de ambos trayectos</div>':''}
+    <div class="route-metrics"><div class="metric-card"><b>${esc(new Intl.NumberFormat('es-CO').format(total.costo_cop))}</b><small>COP ${multi?'total':''}</small></div><div class="metric-card"><b>${total.duracion_min}</b><small>minutos ${multi?'total':''}</small></div><div class="metric-card"><b>${total.escalas}</b><small>escalas ${multi?'total':''}</small></div></div>
+    <button class="btn btn-primary btn-wide" id="goBook"><svg class="icon sm" aria-hidden="true"><use href="#i-clipboard"></use></svg> ${multi?'Reservar ida y vuelta':'Reservar esta ruta'}</button>
+    <div class="route-notice" style="margin-top:13px">${total.tramos} vuelos en total · ${multi?'Cada sentido se optimiza por separado.':'Resultado óptimo para el criterio seleccionado.'}</div>`;
+  $('#goBook').addEventListener('click',()=>{fillBookingRoute();showScreen('reservas');});
+}
+function renderAlternatives(){
+  if(!currentRoute)return;
+  const segments=[{label:'Ida',route:currentRoute}];
+  if(currentReturnRoute)segments.push({label:'Regreso',route:currentReturnRoute});
+  let total=0;
+  $('#alternativesList').innerHTML=segments.map(({label,route})=>{
+    const paths=graph.buscarTodosLosCaminos(route.itinerario[0],route.itinerario[route.itinerario.length-1]);total+=paths.length;
+    const cards=paths.map((p,i)=>{
+      const chosen=JSON.stringify(p.itinerario)===JSON.stringify(route.itinerario),diff=p.costo_cop-route.costo_cop;
+      return `<div class="alternative ${chosen?'chosen':''}"><div><strong>${chosen?'✓ Ruta seleccionada':'Ruta '+(i+1)}</strong><small>${esc(p.itinerario.join(' → '))}</small><small>${p.tramos} vuelos · ${p.duracion_min} min · ${p.escalas} escalas</small></div><div class="alt-right"><b>${esc(fmtCOP(p.costo_cop))}</b><span class="alt-diff ${diff>0?'more':diff<0?'less':'equal'}">${diff>0?'+':diff<0?'−':''}${esc(fmtCOP(Math.abs(diff)))} ${diff===0?'igual':diff>0?'más':'menos'}</span></div></div>`;
+    }).join('');
+    return `${currentReturnRoute?`<div class="alternative-group-title">${label} <small>${paths.length} caminos</small></div>`:''}${cards||'<p class="muted">Sin alternativas disponibles.</p>'}`;
+  }).join('');
+  $('#pathsCount').textContent=total+' camino'+(total===1?'':'s');
+}
+function renderTrace(){
+  const route=traceLeg==='regreso'&&currentReturnRoute?currentReturnRoute:currentRoute;
+  const steps=route?route.trace:[];
+  $('#traceAlgo').textContent=route?CRITERIA[route.criterio].algorithm:'—';
+  $('#traceLegControls').hidden=!currentReturnRoute;
+  $$('[data-trace-leg]').forEach(el=>{const on=el.dataset.traceLeg===traceLeg;el.classList.toggle('active',on);el.setAttribute('aria-pressed',on?'true':'false');});
+  traceIndex=Math.max(0,Math.min(traceIndex,steps.length-1));
+  $('#tracePrev').disabled=traceIndex===0;
+  $('#traceNext').disabled=!steps.length||traceIndex===steps.length-1;
+  $('#traceCounter').textContent=steps.length?`${traceIndex+1} / ${steps.length}`:'0 / 0';
+  if(!steps.length)return;
+  const step=steps[traceIndex];traceFocus=step.city;
+  const unit=route.criterio==='barata'?fmtCOP(step.weight):route.criterio==='rapida'?step.weight+' min':step.weight+' vuelos';
+  $('#traceStep').innerHTML=`<strong>${currentReturnRoute?(traceLeg==='ida'?'Ida':'Regreso')+' · ':''}Paso ${traceIndex+1} · ${esc(step.city)}</strong><p>${esc(step.label)}. Valor acumulado: <b>${esc(unit)}</b>.</p><p style="margin-top:7px">Camino explorado: ${esc(step.path.join(' → '))}</p>`;
+  renderGraph();
+}
+function runSearch(){
+  try{
+    const from=$('#origin').value,to=$('#destination').value;
+    const ida=graph.buscarRuta(from,to,currentCriterion);
+    const regreso=currentTripType==='ida_vuelta'?graph.buscarRuta(to,from,currentCriterion):null;
+    // Actualización atómica: no reservar un viaje de ida con un regreso anterior.
+    currentRoute=ida;currentReturnRoute=regreso;selectedTripType=currentTripType;
+    traceLeg='ida';traceIndex=0;traceFocus=null;
+    renderRoute();renderAlternatives();renderTrace();fillBookingRoute();
+    toast('Ruta'+(regreso?'s de ida y vuelta':' óptima')+' encontrada'+(regreso?'s':'')+' con '+CRITERIA[currentCriterion].algorithm+'.');
+  }catch(e){toast(e.message,true);}
+}
+function fillBookingRoute(){
+  const target=$('#bookingRoute');
+  if(!currentRoute){target.innerHTML='<strong>Aún no has seleccionado una ruta</strong><p>Selecciona una ruta en “Explorar rutas” antes de confirmar.</p>';return;}
+  const ida=currentRoute,regreso=currentReturnRoute,totales=tripTotals();
+  target.innerHTML=`<strong>${regreso?'Ida y vuelta':'Solo ida'} · ${esc(CRITERIA[ida.criterio].title)}</strong>
+    <p><b>Ida:</b> ${esc(ida.itinerario.join(' → '))} · ${esc(fmtCOP(ida.costo_cop))} · ${ida.duracion_min} min</p>
+    ${regreso?`<p><b>Regreso:</b> ${esc(regreso.itinerario.join(' → '))} · ${esc(fmtCOP(regreso.costo_cop))} · ${regreso.duracion_min} min</p>`:''}
+    <p><b>Total de la reserva:</b> ${esc(fmtCOP(totales.costo_cop))} · ${totales.duracion_min} min · ${totales.escalas} escalas</p>`;
+}
+async function renderLedger(){
+  if(!vault)return;
+  const items=await vault.allRecords();
+  $('#recordCount').textContent=items.length+' reserva'+(items.length===1?'':'s');
+  $('#recordLedger').innerHTML=items.length?items.map(r=>{
+    const multi=r.tipo_viaje==='ida_vuelta';
+    const details=multi?`<small>Ida: ${esc(r.itinerario.join(' → '))}</small><small>Regreso: ${esc(r.itinerario_regreso.join(' → '))}</small>`:'';
+    return `<div class="ledger-item"><div><strong>${esc(r.codigo_reserva)} · ${esc(r.origen)} ${multi?'⇄':'→'} ${esc(r.destino)}</strong><small>${multi?'Ida y vuelta':'Solo ida'} · ${esc(r.criterio)} · ${esc(fmtCOP(r.costo_cop))} · ${r.duracion_min} min</small>${details}</div><div class="ledger-actions"><span class="pill ${r.estado==='CONFIRMADA'?'green':'amber'}">${esc(r.estado)}</span>${r.estado==='CONFIRMADA'?`<button type="button" class="btn btn-small btn-danger" data-prepare-cancel="${esc(r.codigo_reserva)}" aria-label="Cancelar reserva ${esc(r.codigo_reserva)}"><svg class="icon sm" aria-hidden="true"><use href="#i-x-circle"></use></svg> Cancelar</button>`:''}</div></div>`;
+  }).join(''):'<p class="muted">Todavía no hay reservas registradas.</p>';
+}
+async function withButton(button,fn){if(button.disabled)return;button.disabled=true;const old=button.innerHTML;button.textContent='Procesando…';try{await fn();}catch(e){toast(e.message||'Ocurrió un error.',true);}finally{button.disabled=false;button.innerHTML=old;}}
+let temporaryCredentials=null;
+async function bookUI(){ensure(manager,'El cifrado AES-256-GCM no está disponible en este navegador.');ensure(currentRoute,'Primero busca una ruta.');const passenger={nombre:$('#passengerName').value.trim(),documento:$('#passengerDoc').value.trim(),telefono:$('#passengerPhone').value.trim()};const result=await manager.crearReserva(currentRoute.itinerario[0],currentRoute.itinerario[currentRoute.itinerario.length-1],currentRoute.criterio,passenger,selectedTripType);$('#bookingFeedback').innerHTML='<div class="message good">Reserva creada y cifrada correctamente. Guarda tus credenciales en la confirmación.</div>';temporaryCredentials={code:result.codigo,token:result.token};$('#lookupCode').value=result.codigo;$('#lookupToken').value='';$('#newBookingCode').textContent=result.codigo;$('#newBookingToken').textContent=result.token;$('#tokenModal').hidden=false;$('#closeTokenModal').focus();$('#passengerName').value='';$('#passengerDoc').value='';$('#passengerPhone').value='';await renderLedger();}
+function closeModal(){temporaryCredentials=null;$('#newBookingCode').textContent='';$('#newBookingToken').textContent='';$('#tokenModal').hidden=true;$('#bookingButton').focus();}
+async function copyText(str){try{await navigator.clipboard.writeText(str);toast('Copiado al portapapeles.');}catch(e){const t=document.createElement('textarea');t.value=str;t.style.cssText='position:fixed;opacity:0';document.body.appendChild(t);t.select();const ok=document.execCommand('copy');t.remove();if(ok)toast('Copiado al portapapeles.');else toast('Selecciona el texto y cópialo manualmente.',true);}}
+async function lookupUI(){
+  ensure(manager,'Cifrado no disponible.');
+  const code=$('#lookupCode').value,token=$('#lookupToken').value;
+  const {record,passenger}=await manager.authorize(code,token);
+  lookupAuthorizedCode=record.codigo_reserva;
+  const multi=record.tipo_viaje==='ida_vuelta';
+  const data=[['Código',record.codigo_reserva],['Estado',record.estado],['Tipo de viaje',multi?'Ida y vuelta':'Solo ida'],['Origen',record.origen],['Destino',record.destino],['Criterio',record.criterio],['Itinerario de ida',record.itinerario.join(' → ')]];
+  if(multi)data.push(['Costo ida',fmtCOP(record.costo_ida_cop)],['Duración ida',record.duracion_ida_min+' min'],['Escalas ida',record.escalas_ida],['Itinerario de regreso',record.itinerario_regreso.join(' → ')],['Costo regreso',fmtCOP(record.costo_regreso_cop)],['Duración regreso',record.duracion_regreso_min+' min'],['Escalas regreso',record.escalas_regreso]);
+  data.push(['Costo total',fmtCOP(record.costo_cop)],['Duración total',record.duracion_min+' min'],['Escalas totales',record.escalas],['Nombre',passenger.nombre],['Documento',passenger.documento],['Teléfono',passenger.telefono]);
+  $('#lookupResult').innerHTML=`<div class="data-card"><h4>✓ Autorizado · AES-GCM íntegro</h4>${data.map(([k,v])=>`<div class="kv"><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join('')}</div>`;
+  toast('Consulta autorizada y datos recuperados.');
+}
+async function cancelUI(){
+  ensure(manager,'Cifrado no disponible.');
+  const code=$('#lookupCode').value.trim().toUpperCase();
+  const token=$('#lookupToken').value.trim();
+  // Se autentica siempre con código + token: no depende de consultar antes.
+  const {record}=await manager.authorize(code,token);
+  const result=$('#lookupResult');
+  if(record.estado==='CANCELADA'){
+    result.innerHTML=`<div class="message">La reserva <strong>${esc(code)}</strong> ya está CANCELADA. No es necesario repetir la operación.</div>`;
+    toast('Esta reserva ya estaba cancelada.');
+    return;
+  }
+  result.innerHTML=`<div class="data-card" role="group" aria-label="Confirmación de cancelación"><h4 style="color:#b42318">¿Cancelar la reserva ${esc(code)}?</h4><p class="muted" style="margin:0 0 14px">${esc(record.origen)} → ${esc(record.destino)}. ${record.tipo_viaje==='ida_vuelta'?'Se cancelarán tanto la ida como el regreso. ' : ''}La reserva quedará marcada como CANCELADA y sus datos personales volverán a cifrarse con un nonce nuevo. El historial seguirá disponible.</p><div class="form-actions"><button class="btn btn-danger" type="button" id="confirmCancelButton"><svg class="icon sm" aria-hidden="true"><use href="#i-x-circle"></use></svg> Sí, cancelar reserva</button><button class="btn btn-secondary" type="button" id="keepBookingButton">Conservar reserva</button></div></div>`;
+  $('#keepBookingButton').addEventListener('click',()=>{
+    result.innerHTML='<div class="message">Cancelación descartada. La reserva continúa CONFIRMADA.</div>';
+  });
+  $('#confirmCancelButton').addEventListener('click',()=>withButton($('#confirmCancelButton'),async()=>{
+    const changed=await manager.cancelarReserva(code,token);
+    const verify=await manager.authorize(code,token);
+    ensure(verify.record.estado==='CANCELADA','No se pudo verificar la cancelación.');
+    lookupAuthorizedCode=null;
+    $('#lookupToken').value='';
+    result.innerHTML=`<div class="message good"><strong>Reserva ${esc(code)} CANCELADA.</strong> Se confirmó el nuevo estado y se renovó el cifrado AES-256-GCM. Puedes consultar el registro nuevamente con tu código y token.</div>`;
+    await renderLedger();
+    toast(changed?'Reserva cancelada correctamente.':'La reserva ya estaba cancelada.');
+  }));
+  $('#confirmCancelButton').focus();
+}
+async function inspectUI(){ensure(manager,'Cifrado no disponible.');const auth=await manager.authorize($('#inspectCode').value,$('#inspectToken').value);inspectAuth=auth;const record=auth.record;const visible={...record.paquete_cifrado,metadatos_aad:metaOf(record)};$('#packetOutput').textContent=JSON.stringify(visible,null,2);$('#copyPacket').disabled=false;$('#tamperButton').disabled=false;$('#tamperResult').textContent='Autorización validada. Elige un escenario para probar la detección de manipulación.';toast('Paquete AES-256-GCM autenticado y cargado.');}
+function corruptBase64(value){const b=fromBase64(value);ensure(b.length>0,'El paquete no tiene bytes para modificar.');b[0]^=1;return toBase64(b);}
+async function tamperUI(){ensure(inspectAuth,'Primero autoriza un paquete real.');const {record}=inspectAuth;const meta=metaOf(record),pack=clone(record.paquete_cifrado),mode=$('#tamperCase').value;let key=security.aesKey;if(mode==='nonce')pack.nonce=corruptBase64(pack.nonce);else if(mode==='ciphertext')pack.ciphertext=corruptBase64(pack.ciphertext);else if(mode==='aad')meta.costo_cop+=1;else if(mode==='key')key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['decrypt']);let denied=false;try{await security.decrypt(pack,meta,key);}catch(e){denied=true;$('#tamperResult').className='message good';$('#tamperResult').textContent='✓ Acceso BLOQUEADO: '+e.message+' Los datos originales no fueron modificados.';}if(!denied){$('#tamperResult').className='message error';$('#tamperResult').textContent='✕ La alteración no fue detectada.';}else toast('Integridad protegida: alteración detectada.');}
+
+// ---------- Suite integral independiente (sin modificar reservas del usuario) -
+async function runTests(){ensure(Boolean(window.crypto&&crypto.subtle),'Web Crypto API es necesario para probar las reservas.');const report=[];let failures=0;const pass=(title,ok,detail='')=>{report.push({title,ok:Boolean(ok),detail});if(!ok)failures++;};const task=async(title,callback)=>{try{await callback();pass(title,true);}catch(e){pass(title,false,e.message||String(e));}};const exact=(actual,wanted)=>ensure(JSON.stringify(actual)===JSON.stringify(wanted),'Se esperaba: '+wanted.join(' → '));const rejects=async(func)=>{let failed=false;try{await func();}catch(e){failed=true;}ensure(failed,'La operación debía ser rechazada.');};
+  const g=new GrafoVuelos();
+  await task('Actividad 23 · estructura: seis nodos, trece aristas y pesos válidos',()=>{ensure(g.adj.size===6&&g.edgeCount()===13&&g.validarGrafo(),'Grafo estructural incorrecto.');});
+  const routeCases=[
+    ['Rionegro','Bogotá','barata',['Rionegro','Pereira','Cali','Bogotá'],240000],
+    ['Bogotá','Rionegro','barata',['Bogotá','Rionegro'],210000],
+    ['Rionegro','Cartagena','rapida',['Rionegro','Bogotá','Cartagena'],150],
+    ['Bogotá','Barranquilla','rapida',['Bogotá','Barranquilla'],110],
+    ['Pereira','Barranquilla','menos_escalas',['Pereira','Bogotá','Barranquilla'],2],
+    ['Cali','Pereira','menos_escalas',['Cali','Bogotá','Rionegro','Pereira'],3]
+  ];
+  for(const [from,to,crit,route,value] of routeCases){await task(`Actividades 24-26 · ${crit}: ${from} → ${to}`,()=>{const found=g.buscarRuta(from,to,crit),options=g.buscarTodosLosCaminos(from,to),field=CRITERIA[crit].field;exact(found.itinerario,route);ensure((crit==='barata'?found.costo_cop:crit==='rapida'?found.duracion_min:found.tramos)===value,'Valor óptimo inesperado.');const min=Math.min(...options.map(a=>crit==='barata'?a.costo_cop:crit==='rapida'?a.duracion_min:a.tramos));ensure(value===min,'DFS encontró una alternativa mejor.');});}
+  const mem=new Vault(),sec=new SecurityService(mem);await task('Actividad 28 · claves AES y HMAC no exportables',async()=>{await sec.init();ensure(sec.aesKey.extractable===false&&sec.hmacKey.extractable===false,'Claves exportables.');});const mgr=new GestorReservas(g,mem,sec);
+  const examples=[
+    ['Rionegro','Bogotá','barata',240000,180,2],['Rionegro','Cartagena','rapida',650000,150,1],['Pereira','Barranquilla','menos_escalas',400000,180,1],['Bogotá','Rionegro','rapida',210000,65,0],['Cali','Pereira','menos_escalas',390000,195,2],['Bogotá','Barranquilla','barata',250000,110,0]
+  ];let credentials=[],nonceSet=new Set();for(let i=0;i<examples.length;i++){const [from,to,crit,cost,duration,stops]=examples[i];await task(`Actividad 27-29 · reserva cifrada y recuperada ${i+1}/6`,async()=>{const person={nombre:'Pasajero de prueba '+(i+1),documento:'DOC'+String(i+1).padStart(3,'0'),telefono:'3000000000'};const data=await mgr.crearReserva(from,to,crit,person);const checked=await mgr.authorize(data.codigo,data.token);ensure(checked.record.costo_cop===cost&&checked.record.duracion_min===duration&&checked.record.escalas===stops,'Totales no coinciden.');ensure(canonical(checked.passenger)===canonical(person),'Datos personales distintos.');ensure(!JSON.stringify(checked.record).includes(person.nombre),'Datos personales expuestos.');const nonce=checked.record.paquete_cifrado.nonce;ensure(!nonceSet.has(nonce),'Nonce repetido.');nonceSet.add(nonce);credentials.push(data);});}
+  if(credentials.length){const {codigo,token}=credentials[0],rec=await mem.getRecord(codigo),metadata=metaOf(rec),pack=clone(rec.paquete_cifrado);
+    await task('Acceso · rechazo del token incorrecto por HMAC-SHA256',async()=>rejects(()=>mgr.authorize(codigo,'token-incorrecto')));
+    await task('Acceso · rechazo de código inexistente',async()=>rejects(()=>mgr.authorize('AAAAAA',token)));
+    await task('AES-GCM · ciphertext manipulado (etiqueta inválida)',async()=>{const p=clone(pack);p.ciphertext=corruptBase64(p.ciphertext);await rejects(()=>sec.decrypt(p,metadata));});
+    await task('AES-GCM · nonce manipulado',async()=>{const p=clone(pack);p.nonce=corruptBase64(p.nonce);await rejects(()=>sec.decrypt(p,metadata));});
+    await task('AES-GCM · AAD manipulado',async()=>{const m=clone(metadata);m.costo_cop+=1;await rejects(()=>sec.decrypt(pack,m));});
+    await task('AES-GCM · clave incorrecta',async()=>{const k=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['decrypt']);await rejects(()=>sec.decrypt(pack,metadata,k));});
+    await task('AES-GCM · paquete incompleto',async()=>{const p=clone(pack);delete p.nonce;await rejects(()=>sec.decrypt(p,metadata));});
+    await task('Tarea 18 · código duplicado no admitido',async()=>rejects(()=>mem.addRecord(rec)));
+    await task('Cancelación · estado autenticado y nonce renovado',async()=>{const old=rec.paquete_cifrado.nonce;ensure(await mgr.cancelarReserva(codigo,token),'No pudo cancelarse.');const now=await mgr.authorize(codigo,token);ensure(now.record.estado==='CANCELADA'&&now.record.paquete_cifrado.nonce!==old,'Estado o nonce inconsistente.');ensure((await mgr.cancelarReserva(codigo,token))===false,'Segunda cancelación no fue idempotente.');});
+  }
+  const sample={nombre:'Persona',documento:'DOC999',telefono:'3000000000'};
+  await task('Actividad 30 · pasajero con nombre vacío',async()=>rejects(()=>mgr.crearReserva('Rionegro','Bogotá','barata',{...sample,nombre:' '})));
+  await task('Actividad 30 · ciudad inexistente',async()=>rejects(()=>mgr.crearReserva('Leticia','Bogotá','barata',sample)));
+  await task('Actividad 30 · criterio no permitido',async()=>rejects(()=>mgr.crearReserva('Rionegro','Bogotá','otro',sample)));
+  await task('Actividad 30 · origen igual al destino',async()=>rejects(()=>g.buscarRuta('Rionegro','Rionegro','barata')));
+  await task('Actividad 30 · sin ruta disponible',async()=>{const isolated=new GrafoVuelos(['A','B'],[]);await rejects(()=>isolated.rutaMasBarata('A','B'));});
+  // Nuevas pruebas de ida y vuelta: no alteran el historial de usuario ni las seis pruebas anteriores.
+  const roundCases=[
+    ['Rionegro','Bogotá','barata',450000,245,2,['Rionegro','Pereira','Cali','Bogotá'],['Bogotá','Rionegro']],
+    ['Rionegro','Cartagena','rapida',1120000,295,2,['Rionegro','Bogotá','Cartagena'],['Cartagena','Barranquilla','Rionegro']],
+    ['Pereira','Barranquilla','menos_escalas',920000,325,2,['Pereira','Bogotá','Barranquilla'],['Barranquilla','Rionegro','Pereira']]
+  ];
+  for(const [from,to,criterion,cost,time,stops,forward,back] of roundCases){
+    await task(`Ida y vuelta · ${criterion}: ${from} ⇄ ${to}`,async()=>{
+      const item=await mgr.crearReserva(from,to,criterion,sample,'ida_vuelta');
+      const {record,passenger}=await mgr.authorize(item.codigo,item.token);
+      ensure(record.tipo_viaje==='ida_vuelta'&&record.costo_cop===cost&&record.duracion_min===time&&record.escalas===stops,'Totales de ida y vuelta incorrectos.');
+      exact(record.itinerario,forward);exact(record.itinerario_regreso,back);
+      ensure(canonical(passenger)===canonical(sample),'Pasajero incorrecto.');
+      const [outbound,returning]=[g.buscarRuta(from,to,criterion),g.buscarRuta(to,from,criterion)];
+      ensure(record.costo_ida_cop===outbound.costo_cop&&record.costo_regreso_cop===returning.costo_cop,'Tarifas individuales incorrectas.');
+      ensure(record.duracion_ida_min===outbound.duracion_min&&record.duracion_regreso_min===returning.duracion_min,'Duraciones individuales incorrectas.');
+      credentials.push(item);
+    });
+  }
+  if(credentials.length>=9){
+    const rt=credentials[6];
+    const before=await mem.getRecord(rt.codigo);
+    await task('Ida y vuelta · datos del regreso autenticados por AAD',async()=>{const meta=metaOf(before);meta.itinerario_regreso=['Bogotá','Pereira'];await rejects(()=>sec.decrypt(before.paquete_cifrado,meta));});
+    await task('Ida y vuelta · consulta sin token denegada',async()=>rejects(()=>mgr.authorize(rt.codigo,'invalido')));
+    await task('Ida y vuelta · cancelar ambos tramos y mantener la información',async()=>{
+      const oldNonce=before.paquete_cifrado.nonce;
+      ensure(await mgr.cancelarReserva(rt.codigo,rt.token),'No se pudo cancelar ida y vuelta.');
+      const {record,passenger}=await mgr.authorize(rt.codigo,rt.token);
+      ensure(record.estado==='CANCELADA'&&record.paquete_cifrado.nonce!==oldNonce&&record.tipo_viaje==='ida_vuelta','Cancelación incompleta.');
+      ensure(record.itinerario_regreso.length===2&&record.costo_cop===450000&&canonical(passenger)===canonical(sample),'Registro de viaje alterado.');
+      ensure((await mgr.cancelarReserva(rt.codigo,rt.token))===false,'Cancelación duplicada inesperada.');
+    });
+    await task('Compatibilidad · reservas de solo ida y vuelta en el mismo historial',async()=>{
+      const legacy=await mgr.authorize(credentials[1].codigo,credentials[1].token);
+      ensure(legacy.record.tipo_viaje==='solo_ida'&&legacy.record.costo_cop===650000,'Reserva de solo ida alterada.');
+      const stored=await mem.allRecords();ensure(stored.length===9&&new Set(stored.map(x=>x.codigo_reserva)).size===9,'Índice de reservas mixtas incorrecto.');
+    });
+  }
+  await task('Actividad 31 · historial de prueba aislado y seis códigos únicos',async()=>{const stored=await mem.allRecords();ensure(stored.length===9&&new Set(stored.map(r=>r.codigo_reserva)).size===9,'Índice inconsistente.');const live=await vault.allRecords();ensure(Array.isArray(live),'Historial real indisponible.');});
+  return {report,failed:failures,passed:report.length-failures,total:report.length};
+}
+async function testsUI(){const button=$('#testsButton');await withButton(button,async()=>{const results=await runTests();const isOK=results.failed===0;$('#testsSummary').innerHTML=`<div class="test-summary ${isOK?'':'fail'}">${isOK?'✓ Suite completada':'✕ Se detectaron fallos'} · ${results.passed}/${results.total} pruebas aprobadas</div>`;$('#testsList').innerHTML=results.report.map((x,i)=>`<div class="test-row ${x.ok?'':'fail'}"><span>${i+1}. ${esc(x.title)}${x.detail?`<br><small class="subdued">${esc(x.detail)}</small>`:''}</span><strong>${x.ok?'APROBADA':'FALLO'}</strong></div>`).join('');toast(isOK?'Prueba integral: todas las verificaciones superadas.':'La suite encontró fallos.',!isOK);});}
+
+const GANTT=[
+'Investigar inserción de grafos y conexiones','Investigar algoritmos para rutas más baratas y rápidas','Investigar métodos de cifrado para reservas','Investigar métodos de descifrado','Investigar integración de algoritmos','Investigar seguridad del almacenamiento','Investigar estructuras de datos de vuelos y reservas','Configurar herramientas, entorno y lenguaje','Diseñar archivos, funciones y módulos','Construcción del grafo de vuelos','Registrar datos de vuelos','Ingresar origen, destino, precio y duración','Implementar búsqueda de ruta más económica','Implementar búsqueda de ruta más rápida','Desarrollar búsqueda de menos escalas','Identificar recorrido con menor número de conexiones','Crear sistema de reservas y datos de pasajeros','Implementar cifrado de información','Implementar descifrado y autenticación','Integrar módulos del sistema','Desarrollar interfaz del usuario','Verificar el grafo','Validar ruta más barata','Validar ruta más rápida','Validar ruta con menos escalas','Probar sistema de reservas y registros','Cifrar datos de prueba','Comprobar descifrado e integridad','Probar errores y datos incompletos','Corregir errores encontrados','Realizar prueba final de extremo a extremo'
+];
+function renderGantt(){const group=n=>n<=9?'Configuración e investigación':n<=12?'Construcción del grafo':n<=16?'Algoritmos de rutas':n<=19?'Reservas y seguridad':n<=22?'Integración e interfaz':'Validación y pruebas';$('#ganttTimeline').innerHTML=GANTT.map((label,i)=>`<div class="timeline-item"><span class="task-no">${String(i+1).padStart(2,'0')}</span><div><strong>${esc(group(i+1))}</strong><p>${esc(label)}</p></div></div>`).join('');}
+function bindEvents(){
+  $$('[data-nav]').forEach(b=>b.addEventListener('click',()=>showScreen(b.dataset.nav)));
+  $$('[data-trip-type]').forEach(b=>b.addEventListener('click',()=>{currentTripType=b.dataset.tripType;$$('[data-trip-type]').forEach(el=>{const on=el===b;el.classList.toggle('active',on);el.setAttribute('aria-pressed',on?'true':'false');});$('#tripNote').textContent=currentTripType==='ida_vuelta'?'Se calcularán ida y regreso por separado, con el mismo criterio. Sin fechas: vuelos académicos simulados.':'Selecciona la mejor ruta de ida. Los vuelos y tarifas son simulados.';if(currentRoute)runSearch();}));
+  $$('[data-trace-leg]').forEach(b=>b.addEventListener('click',()=>{traceLeg=b.dataset.traceLeg;traceIndex=0;renderTrace();}));
+  $$('.criterion').forEach(b=>b.addEventListener('click',()=>{currentCriterion=b.dataset.criterion;$$('.criterion').forEach(el=>{el.classList.toggle('active',el===b);el.setAttribute('aria-pressed',el===b?'true':'false');});}));
+  $$('[data-graph-metric]').forEach(b=>b.addEventListener('click',()=>{graphMetric=b.dataset.graphMetric;$$('[data-graph-metric]').forEach(el=>el.classList.toggle('active',el===b));renderGraph();}));
+  $('#swapCities').addEventListener('click',()=>{const x=$('#origin').value;$('#origin').value=$('#destination').value;$('#destination').value=x;});
+  $('#searchButton').addEventListener('click',runSearch);
+  $('#tracePrev').addEventListener('click',()=>{traceIndex--;renderTrace();});$('#traceNext').addEventListener('click',()=>{traceIndex++;renderTrace();});
+  $('#bookingButton').addEventListener('click',()=>withButton($('#bookingButton'),bookUI));
+  $('#lookupButton').addEventListener('click',()=>withButton($('#lookupButton'),async()=>{lookupAuthorizedCode=null;try{await lookupUI();}catch(e){displayError($('#lookupResult'),e.message);}}));
+  $('#cancelButton').addEventListener('click',()=>withButton($('#cancelButton'),cancelUI));
+  $('#recordLedger').addEventListener('click',event=>{
+    const button=event.target.closest('[data-prepare-cancel]');
+    if(!button)return;
+    $('#lookupCode').value=button.dataset.prepareCancel;
+    $('#lookupToken').value='';
+    $('#lookupResult').innerHTML=`<div class="message">Reserva <strong>${esc(button.dataset.prepareCancel)}</strong> seleccionada. Introduce su token privado y pulsa <strong>Cancelar reserva</strong> para confirmar.</div>`;
+    $('#lookupToken').focus();
+    $('#lookupToken').scrollIntoView({behavior:'smooth',block:'center'});
+  });
+  $('#closeTokenModal').addEventListener('click',closeModal);$('#copyBookingCode').addEventListener('click',()=>{if(temporaryCredentials)copyText(temporaryCredentials.code);});$('#copyBookingToken').addEventListener('click',()=>{if(temporaryCredentials)copyText(temporaryCredentials.token);});
+  $('#inspectButton').addEventListener('click',()=>withButton($('#inspectButton'),async()=>{inspectAuth=null;$('#tamperButton').disabled=true;$('#copyPacket').disabled=true;try{await inspectUI();}catch(e){$('#packetOutput').textContent=e.message;}}));
+  $('#tamperButton').addEventListener('click',()=>withButton($('#tamperButton'),tamperUI));$('#copyPacket').addEventListener('click',()=>copyText($('#packetOutput').textContent));
+  $('#testsButton').addEventListener('click',testsUI);
+  document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!$('#tokenModal').hidden){/* Solo el botón de cierre confirma que se guardó el token. */}});
+}
+async function start(){for(const select of [$('#origin'),$('#destination')])CITIES.forEach(c=>select.add(new Option(c,c)));$('#origin').value='Rionegro';$('#destination').value='Bogotá';renderGantt();bindEvents();renderGraph();
+  const aesAvailable=Boolean(window.crypto&&crypto.subtle);
+  if(!aesAvailable){$('#cryptoStatus').classList.add('warn');$('#cryptoStatus').innerHTML='<i class="dot"></i> AES-GCM no disponible';$('#bookingButton').disabled=true;$('#inspectButton').disabled=true;$('#lookupButton').disabled=true;$('#storageStatus').textContent='Solo exploración';toast('La visualización de rutas funciona, pero la seguridad Web Crypto no está disponible.',true);return;}
+  try{let db=null;try{db=await openDatabase();}catch(e){db=null;}vault=new Vault(db);security=new SecurityService(vault);try{await security.init();}catch(e){if(db){try{db.close();}catch(ignore){}vault=new Vault();security=new SecurityService(vault);await security.init();}else throw e;}manager=new GestorReservas(graph,vault,security);$('#cryptoStatus').innerHTML='<i class="dot"></i> AES-256-GCM activo';if(vault.persistent){$('#storageStatus').innerHTML='<i class="dot"></i> IndexedDB local';}else{$('#storageStatus').classList.add('warn');$('#storageStatus').innerHTML='<i class="dot"></i> Sesión temporal';$('#persistenceWarning').hidden=false;}await renderLedger();}
+  catch(e){$('#cryptoStatus').classList.add('warn');$('#cryptoStatus').textContent='Seguridad no disponible';$('#bookingButton').disabled=true;$('#inspectButton').disabled=true;$('#lookupButton').disabled=true;toast(e.message,true);}
+}
+start();
+</script>
+</body>
+</html>
