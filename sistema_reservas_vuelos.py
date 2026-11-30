@@ -2,7 +2,6 @@
 # -*- coding: utf-8 -*-
 """Sistema integrado de rutas aéreas y reservas (Equipo 3).
 
-Compatible con Python 3.7+ y ejecutable como un único archivo:
     python sistema_reservas_vuelos.py
     python sistema_reservas_vuelos.py --test
     python sistema_reservas_vuelos.py --menu
